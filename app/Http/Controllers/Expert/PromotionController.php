@@ -169,7 +169,7 @@ class PromotionController extends Controller
         $tabs = [
             RankingScope::CANTON_TOP3 => [
                 'label' => 'Top 6 Kanton',
-                'lead' => 'Regionale Top-Platzierungen in einzelnen Kantonen (auch für Juristen & Treuhand).',
+                'lead' => 'Regionale Top-Platzierungen in einzelnen Kantonen — für Berater, Juristen, Treuhand und Ad Interim.',
             ],
         ];
 
@@ -200,7 +200,7 @@ class PromotionController extends Controller
 
     private function requireExpert()
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
 
         if ($expert === null) {
             abort(403);

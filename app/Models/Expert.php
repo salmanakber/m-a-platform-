@@ -88,7 +88,7 @@ class Expert extends Model
             $last = trim((string) ($this->contact_person_last_name ?: ''));
             $initial = $last !== '' ? mb_strtoupper(mb_substr($last, 0, 1)) : '';
             if ($first !== '' && $initial !== '') {
-                return $first.' '.$initial;
+                return $first.' '.$initial.'.';
             }
             if ($first !== '') {
                 return $first;

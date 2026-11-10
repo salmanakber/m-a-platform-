@@ -345,10 +345,14 @@ class HomeController extends Controller
         $personName = trim($first.' '.$last);
         $company = trim((string) $expert->company_name);
 
-        // Company name is primary for public listings (banner, cards, ranks).
-        $displayName = $company !== '' ? $company : ($personName !== '' ? $personName : 'Experte');
+        // Ad Interim: public first name + last initial (e.g. «Oliver A.»). Companies use firm name.
+        $displayName = $expert->isAdInterim()
+            ? ($expert->publicDisplayName() ?: ($personName !== '' ? $personName : 'Ad Interim'))
+            : ($company !== '' ? $company : ($personName !== '' ? $personName : 'Experte'));
 
-        $initialSource = $company !== '' ? $company : $personName;
+        $initialSource = $expert->isAdInterim()
+            ? ($displayName !== '' ? $displayName : $personName)
+            : ($company !== '' ? $company : $personName);
         $initials = mb_strtoupper(mb_substr($initialSource, 0, 2));
         if (mb_strlen($initials) < 2 && $personName !== '') {
             $initials = mb_strtoupper(
@@ -364,16 +368,18 @@ class HomeController extends Controller
             'n' => str_pad((string) $position, 2, '0', STR_PAD_LEFT),
             'label' => $label,
             'display_name' => $displayName,
-            'company' => $company,
-            'person_name' => ($personName !== '' && strcasecmp($personName, $company) !== 0) ? $personName : null,
+            'company' => $expert->isAdInterim() ? '' : $company,
+            'person_name' => $expert->isAdInterim()
+                ? null
+                : (($personName !== '' && strcasecmp($personName, $company) !== 0) ? $personName : null),
             'slug' => $expert->slug,
             'url' => route('experts.show', $expert->slug),
             'initials' => $initials,
             'group' => $group,
             'group_label' => ProfessionalGroup::label($group),
             'color' => ProfessionalGroup::color($group),
-            'offers_buy' => (bool) $expert->offers_buy,
-            'offers_sell' => (bool) $expert->offers_sell,
+            'offers_buy' => $expert->isAdInterim() ? false : (bool) $expert->offers_buy,
+            'offers_sell' => $expert->isAdInterim() ? false : (bool) $expert->offers_sell,
             'rating' => $expert->public_rating !== null ? number_format((float) $expert->public_rating, 1) : null,
             'deals' => $expert->public_deals_count ?: null,
             'city' => $office ? $office->city : null,

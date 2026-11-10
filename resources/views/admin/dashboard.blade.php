@@ -53,13 +53,17 @@
                     <p class="xp-muted" style="margin:0;">Keine ausstehenden Profile.</p>
                 @else
                     <table class="entity-table">
-                        <thead><tr><th>Firma</th><th>Datum</th><th></th></tr></thead>
+                        <thead><tr><th>Registrierung</th><th>Datum</th><th></th></tr></thead>
                         <tbody>
                             @foreach ($recentPendingExperts as $expert)
                                 <tr>
                                     <td>
-                                        <p class="entity-name">{{ $expert->company_name }}</p>
-                                        <p class="entity-sub">{{ $expert->email }}</p>
+                                        <p class="entity-name">
+                                            {{ $expert->isAdInterim() ? ($expert->publicDisplayName() ?: $expert->company_name) : $expert->company_name }}
+                                        </p>
+                                        <p class="entity-sub">
+                                            @if ($expert->isAdInterim())Ad Interim · @endif{{ $expert->email }}
+                                        </p>
                                     </td>
                                     <td>{{ optional($expert->created_at)->format('d.m.Y H:i') }}</td>
                                     <td><a class="btn btn--ghost btn--small" href="{{ route('admin.experts.show', $expert) }}">Prüfen</a></td>

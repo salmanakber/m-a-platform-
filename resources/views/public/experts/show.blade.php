@@ -217,13 +217,19 @@
                         </section>
                     @else
                         <section class="xp-card reveal-on-scroll">
-                            <h2 class="xp-card__title">Standort</h2>
-                            <p class="xp-card__sub">Öffentlich sichtbar: Name, Adresse, Ort und Logo — gemäss Plattformregeln.</p>
+                            <h2 class="xp-card__title">{{ $isInterim ? 'Wohnort' : 'Standort' }}</h2>
+                            <p class="xp-card__sub">
+                                @if ($isInterim)
+                                    Öffentlich sichtbar: Vorname + Initial (z.&nbsp;B. Oliver A.), Ort — gemäss Plattformregeln.
+                                @else
+                                    Öffentlich sichtbar: Name, Adresse, Ort und Logo — gemäss Plattformregeln.
+                                @endif
+                            </p>
                             @forelse ($offices as $loc)
                                 <div class="xp-office">
                                     <div class="xp-office__pin">{{ $loc->canton->code ?? 'CH' }}</div>
                                     <div>
-                                        <p class="xp-office__label">{{ $loc->is_primary ? 'Hauptsitz' : ($loc->label ?: 'Standort') }}</p>
+                                        <p class="xp-office__label">{{ $loc->is_primary ? ($isInterim ? 'Hauptadresse' : 'Hauptsitz') : ($loc->label ?: ($isInterim ? 'Adresse' : 'Standort')) }}</p>
                                         <p class="xp-office__text">
                                             {{ $loc->address_line }}<br>
                                             {{ $loc->postal_code }} {{ $loc->city }}
@@ -240,7 +246,7 @@
                     @if (($media ?? collect())->isNotEmpty())
                         <section class="xp-card reveal-on-scroll" style="margin-top:1.15rem;">
                             <h2 class="xp-card__title">Impressionen</h2>
-                            <p class="xp-card__sub">Weitere Einblicke in das Unternehmen.</p>
+                            <p class="xp-card__sub">{{ $isInterim ? 'Weitere Einblicke.' : 'Weitere Einblicke in das Unternehmen.' }}</p>
                             <div class="xp-listing-gallery">
                                 @foreach ($media as $item)
                                     <figure class="xp-listing-gallery__item">
@@ -275,7 +281,7 @@
                         <div class="xp-form-head">
                             <div>
                                 <h2 class="xp-card__title">Vertrauliche Anfrage</h2>
-                                <p class="xp-card__sub">Nur an {{ $expert->company_name }} — diskret &amp; kostenlos.</p>
+                                <p class="xp-card__sub">Nur an {{ $headlineName }} — diskret &amp; kostenlos.</p>
                             </div>
                             <span class="xp-lock">Privat</span>
                         </div>

@@ -34,7 +34,7 @@
             <p class="xp-hero__kicker">Sichtbarkeit</p>
             <h1>Promotionen</h1>
             <p>
-                Buchen Sie Top-Platzierungen: Kanton (Top 6), nationale Fachgruppe / Berater Schweiz,
+                Buchen Sie Top-Platzierungen: Kanton (Top 6 — auch für Ad Interim), nationale Fachgruppe / Berater Schweiz,
                 Top empfohlen oder Fachbeiträge. Preise gelten je Position und Scope.
             </p>
         </div>

@@ -171,6 +171,50 @@
                 });
             });
 
+            function closeMobileNav() {
+                if (nav) nav.classList.remove('is-open');
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+                document.querySelectorAll('[data-nav-drop].is-open').forEach(function (drop) {
+                    drop.classList.remove('is-open');
+                    var btn = drop.querySelector('.nav-drop__trigger');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                });
+            }
+
+            function scrollToHashTarget(hash) {
+                if (!hash || hash === '#') return;
+                var id = hash.replace(/^#/, '');
+                var el = document.getElementById(id);
+                if (!el) return;
+                var headerH = header ? header.getBoundingClientRect().height : 0;
+                var top = el.getBoundingClientRect().top + window.pageYOffset - headerH - 12;
+                window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+            }
+
+            if (nav) {
+                nav.querySelectorAll('a[href]').forEach(function (link) {
+                    link.addEventListener('click', function () {
+                        var href = link.getAttribute('href') || '';
+                        var hashIndex = href.indexOf('#');
+                        closeMobileNav();
+                        if (hashIndex === -1) return;
+                        var hash = href.slice(hashIndex);
+                        var path = href.slice(0, hashIndex);
+                        var onHome = path === '' || path === '/' || path.indexOf(window.location.pathname) !== -1
+                            || href.indexOf(window.location.origin + window.location.pathname) === 0
+                            || (window.location.pathname === '/' && (path === '' || path.endsWith('/')));
+                        // Same-page hash: ensure scroll after menu closes.
+                        if (hash.length > 1 && (path === '' || onHome || href.charAt(0) === '#')) {
+                            setTimeout(function () { scrollToHashTarget(hash); }, 60);
+                        }
+                    });
+                });
+            }
+
+            if (window.location.hash) {
+                setTimeout(function () { scrollToHashTarget(window.location.hash); }, 80);
+            }
+
             if ('IntersectionObserver' in window) {
                 var revealEls = document.querySelectorAll('.reveal-on-scroll');
                 if (revealEls.length) {

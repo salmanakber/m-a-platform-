@@ -5,11 +5,12 @@
 @section('breadcrumbs')
     <a href="{{ route('expert.dashboard') }}">Dashboard</a>
     <span>/</span>
-    <span>Unternehmen</span>
+    <span>{{ ($expert?->isAdInterim() ?? false) ? 'Mein Profil' : 'Unternehmen' }}</span>
 @endsection
 
 @section('content')
 @php
+    $isInterim = $expert?->isAdInterim() ?? false;
     $statusLabel = [
         'pending' => 'Ausstehend',
         'approved' => 'Freigegeben',
@@ -27,15 +28,33 @@
 <div class="xp-page">
     <header class="xp-hero xp-hero--compact">
         <div class="xp-hero__copy">
-            <p class="xp-hero__kicker">Unternehmen</p>
+            <p class="xp-hero__kicker">{{ $isInterim ? 'Ad Interim' : 'Unternehmen' }}</p>
             <h1>Profil bearbeiten</h1>
-            <p>Öffentlich sichtbar sind Name, Adresse, Ort und Logo. Weitere Felder steuern Ihr Dashboard und Anfragen.</p>
+            @if ($isInterim)
+                <p>Öffentlich sichtbar sind Vorname + Nachname-Initial (z.&nbsp;B. Oliver A.), Ort und Ihr Lebenslauf. Weitere Felder steuern Ihr Dashboard und Anfragen.</p>
+            @else
+                <p>Öffentlich sichtbar sind Name, Adresse, Ort und Logo. Weitere Felder steuern Ihr Dashboard und Anfragen.</p>
+            @endif
         </div>
+        @if ($isInterim)
+            <div class="xp-hero__actions">
+                <a class="btn btn--small" href="{{ route('expert.cv.index') }}">Lebenslauf / CV →</a>
+            </div>
+        @endif
     </header>
 
     @if (!$expert)
         <div class="xp-empty">Kein Profil vorhanden.</div>
     @else
+        @if ($isInterim)
+            <div class="xp-action-strip" style="margin-bottom:1rem;">
+                <div>
+                    <strong>Lebenslauf hochladen</strong>
+                    <p>Als Ad Interim ist Ihr CV zentral. Legen Sie ihn im CV-Studio an oder bearbeiten Sie ihn dort.</p>
+                </div>
+                <a class="btn btn--small" href="{{ route('expert.cv.index') }}">Zum CV-Studio</a>
+            </div>
+        @endif
         <div class="xp-profile-layout">
             <form method="post" action="{{ route('expert.profile.update') }}" enctype="multipart/form-data" class="xp-panel">
                 @csrf
@@ -44,14 +63,18 @@
                 <div class="xp-panel__head">
                     <div>
                         <h2>Stammdaten</h2>
-                        <p>Firma und Erreichbarkeit.</p>
+                        <p>{{ $isInterim ? 'Person und Erreichbarkeit.' : 'Firma und Erreichbarkeit.' }}</p>
                     </div>
                 </div>
 
+                @unless ($isInterim)
                 <div class="form-group">
                     <label for="company_name">Firma *</label>
                     <input class="form-control" type="text" name="company_name" id="company_name" value="{{ old('company_name', $expert->company_name) }}" required>
                 </div>
+                @else
+                <input type="hidden" name="company_name" value="{{ old('company_name', $expert->company_name) }}">
+                @endunless
                 <div class="form-row">
                     <div class="form-group">
                         <label for="email">E-Mail *</label>
@@ -100,12 +123,15 @@
                 </div>
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="contact_person_name">Ansprechpartner Vorname</label>
-                        <input class="form-control" type="text" name="contact_person_name" id="contact_person_name" value="{{ old('contact_person_name', $expert->contact_person_name) }}">
+                        <label for="contact_person_name">{{ $isInterim ? 'Vorname *' : 'Ansprechpartner Vorname' }}</label>
+                        <input class="form-control" type="text" name="contact_person_name" id="contact_person_name" value="{{ old('contact_person_name', $expert->contact_person_name) }}" @if($isInterim) required @endif>
                     </div>
                     <div class="form-group">
-                        <label for="contact_person_last_name">Nachname</label>
-                        <input class="form-control" type="text" name="contact_person_last_name" id="contact_person_last_name" value="{{ old('contact_person_last_name', $expert->contact_person_last_name) }}">
+                        <label for="contact_person_last_name">{{ $isInterim ? 'Nachname *' : 'Nachname' }}</label>
+                        <input class="form-control" type="text" name="contact_person_last_name" id="contact_person_last_name" value="{{ old('contact_person_last_name', $expert->contact_person_last_name) }}" @if($isInterim) required @endif>
+                        @if ($isInterim)
+                            <p class="field-hint">Öffentlich erscheint nur Vorname + Initial, z.&nbsp;B. «Oliver A.».</p>
+                        @endif
                     </div>
                 </div>
 
@@ -125,6 +151,7 @@
                     <textarea class="form-control" name="services_text" id="services_text" rows="3">{{ old('services_text', $expert->services_text) }}</textarea>
                 </div>
 
+                @unless ($isInterim)
                 <fieldset class="register-focus" style="margin-bottom:1.15rem;">
                     <legend>Beratungsschwerpunkt</legend>
                     <div class="register-focus__grid">
@@ -146,6 +173,7 @@
                         </label>
                     </div>
                 </fieldset>
+                @endunless
 
                 <div class="form-row">
                     <div class="form-group">
@@ -156,6 +184,7 @@
                             @endforeach
                         </select>
                     </div>
+                    @unless ($isInterim)
                     <div class="form-group">
                         <label for="logo_position">Logo-Position auf Karten</label>
                         <select class="form-control" name="logo_position" id="logo_position">
@@ -166,8 +195,10 @@
                         </select>
                         <p class="field-hint" style="margin-top:0.35rem;">Steuert die Ausrichtung des Logos in Verzeichnis- und Profilkarten.</p>
                     </div>
+                    @endunless
                 </div>
 
+                @unless ($isInterim)
                 <div class="form-group">
                     <label for="logo">Logo aktualisieren</label>
                     <label class="register-upload" for="logo">
@@ -181,11 +212,12 @@
                         <p class="field-hint">Manuelles Logo ist geschützt und wird bei Website-Importen nicht überschrieben.</p>
                     @endif
                 </div>
+                @endunless
 
                 <div class="xp-panel__head" style="margin-top:0.5rem;">
                     <div>
                         <h2>Ad Interim / Future Owner</h2>
-                        <p>Bei Fachgruppe «Ad Interim Nachfolge» öffentlich als z.&nbsp;B. «Markus Z, Zürich, 200kCHF Eigenkapital».</p>
+                        <p>Bei Fachgruppe «Ad Interim Nachfolge» öffentlich als z.&nbsp;B. «Oliver A., Bern, 200kCHF Eigenkapital».</p>
                     </div>
                 </div>
                 <div class="form-row">
@@ -267,12 +299,27 @@
 
                 <div class="xp-crawl-hint">
                     <div>
-                        <strong>Adresse &amp; Karte</strong>
-                        <p>Strasse, PLZ und Ort legen Sie unter Standorte fest — dort werden auch die Karten-Koordinaten gesetzt.</p>
+                        <strong>{{ $isInterim ? 'Wohnort &amp; Karte' : 'Adresse &amp; Karte' }}</strong>
+                        <p>
+                            @if ($isInterim)
+                                Strasse, PLZ und Ort legen Sie unter Wohnort / Adresse fest — dort werden auch die Karten-Koordinaten gesetzt.
+                            @else
+                                Strasse, PLZ und Ort legen Sie unter Standorte fest — dort werden auch die Karten-Koordinaten gesetzt.
+                            @endif
+                        </p>
                     </div>
                     <a class="btn btn--ghost btn--small" href="{{ route('expert.offices.index') }}">Zur Adresse</a>
                 </div>
 
+                @if ($isInterim)
+                <div class="xp-crawl-hint">
+                    <div>
+                        <strong>Lebenslauf / CV</strong>
+                        <p>Erstellen und pflegen Sie Ihren Lebenslauf im CV-Studio — das ist Ihr öffentliches Aushängeschild.</p>
+                    </div>
+                    <a class="btn btn--ghost btn--small" href="{{ route('expert.cv.index') }}">Zum CV</a>
+                </div>
+                @else
                 <div class="xp-crawl-hint">
                     <div>
                         <strong>Website-Import</strong>
@@ -280,6 +327,7 @@
                     </div>
                     <a class="btn btn--ghost btn--small" href="{{ route('expert.crawl.index') }}">Zum Import</a>
                 </div>
+                @endif
 
                 <button type="submit" class="btn">Änderungen speichern</button>
             </form>
@@ -288,7 +336,10 @@
                 <section class="xp-panel">
                     <div class="xp-panel__head"><div><h2>Status</h2></div></div>
                     <p><span class="pill pill--{{ $statusPill[$expert->status] ?? 'muted' }}">{{ $statusLabel[$expert->status] ?? $expert->status }}</span></p>
-                    @if ($expert->logo_path)
+                    @if ($isInterim)
+                        <p class="xp-muted">Öffentlich: {{ $expert->publicDisplayName() ?: 'Vorname + Initial' }}@if($expert->primaryOffice()?->city), {{ $expert->primaryOffice()->city }}@endif</p>
+                        <a class="btn btn--ghost btn--small" href="{{ route('expert.cv.index') }}" style="margin-bottom:0.65rem;">Lebenslauf öffnen</a>
+                    @elseif ($expert->logo_path)
                         <img class="xp-logo-preview" src="{{ asset('storage/'.$expert->logo_path) }}?v={{ optional($expert->updated_at)->timestamp }}" alt="Logo">
                     @else
                         <p class="xp-muted">Noch kein Logo hinterlegt.</p>

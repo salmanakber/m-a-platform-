@@ -36,8 +36,11 @@ class ProfileController extends Controller
 
         UrlNormalizer::mergeRequest($request, ['website', 'website_crawl_url', 'video_url']);
 
+        $isInterim = $expert->isAdInterim()
+            || ($request->input('professional_group') === ProfessionalGroup::AD_INTERIM);
+
         $validated = $request->validate([
-            'company_name' => ['required', 'string', 'max:255'],
+            'company_name' => [$isInterim ? 'nullable' : 'required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'billing_email' => ['nullable', 'email', 'max:255'],
             'billing_name' => ['nullable', 'string', 'max:255'],
@@ -52,8 +55,8 @@ class ProfileController extends Controller
             'offers_sell' => ['nullable', 'boolean'],
             'professional_group' => ['nullable', 'in:'.implode(',', ProfessionalGroup::all())],
             'logo_position' => ['nullable', 'in:left,center,right'],
-            'contact_person_name' => ['nullable', 'string', 'max:120'],
-            'contact_person_last_name' => ['nullable', 'string', 'max:120'],
+            'contact_person_name' => [$isInterim ? 'required' : 'nullable', 'string', 'max:120'],
+            'contact_person_last_name' => [$isInterim ? 'required' : 'nullable', 'string', 'max:120'],
             'website_crawl_url' => ['nullable', 'url', 'max:500'],
             'crawl_enabled' => ['nullable', 'boolean'],
             'video_url' => ['nullable', 'url', 'max:500'],
@@ -70,8 +73,15 @@ class ProfileController extends Controller
             'remove_media.*' => ['integer'],
         ]);
 
+        $firstName = trim((string) ($validated['contact_person_name'] ?? ''));
+        $lastName = trim((string) ($validated['contact_person_last_name'] ?? ''));
+        $companyName = trim((string) ($validated['company_name'] ?? ''));
+        if ($isInterim) {
+            $companyName = trim($firstName.' '.$lastName) ?: ($companyName !== '' ? $companyName : (string) $expert->company_name);
+        }
+
         $data = [
-            'company_name' => $validated['company_name'],
+            'company_name' => $companyName,
             'email' => $validated['email'],
             'billing_email' => $validated['billing_email'] ?? null,
             'billing_name' => $validated['billing_name'] ?? null,
@@ -83,14 +93,14 @@ class ProfileController extends Controller
             'video_url' => $validated['video_url'] ?? null,
             'description' => $validated['description'] ?? null,
             'services_text' => $validated['services_text'] ?? null,
-            'offers_buy' => $request->boolean('offers_buy'),
-            'offers_sell' => $request->boolean('offers_sell'),
+            'offers_buy' => $isInterim ? false : $request->boolean('offers_buy'),
+            'offers_sell' => $isInterim ? false : $request->boolean('offers_sell'),
             'professional_group' => $validated['professional_group'] ?? ProfessionalGroup::MA_SPECIALIST,
-            'logo_position' => $validated['logo_position'] ?? 'left',
-            'contact_person_name' => $validated['contact_person_name'] ?? null,
-            'contact_person_last_name' => $validated['contact_person_last_name'] ?? null,
+            'logo_position' => $isInterim ? 'left' : ($validated['logo_position'] ?? 'left'),
+            'contact_person_name' => $firstName !== '' ? $firstName : null,
+            'contact_person_last_name' => $lastName !== '' ? $lastName : null,
             'website_crawl_url' => $validated['website_crawl_url'] ?? null,
-            'crawl_enabled' => $request->boolean('crawl_enabled'),
+            'crawl_enabled' => $isInterim ? false : $request->boolean('crawl_enabled'),
             'experience_areas' => TextLines::fromInput($validated['experience_areas'] ?? null),
             'diplomas' => TextLines::fromInput($validated['diplomas'] ?? null),
             'interim_criteria' => TextLines::fromInput($validated['interim_criteria'] ?? null),
@@ -99,7 +109,7 @@ class ProfileController extends Controller
 
         $logoUpdated = false;
 
-        if ($request->hasFile('logo') && $request->file('logo')->isValid()) {
+        if (! $isInterim && $request->hasFile('logo') && $request->file('logo')->isValid()) {
             if ($expert->logo_path) {
                 Storage::disk('public')->delete($expert->logo_path);
             }
@@ -108,7 +118,7 @@ class ProfileController extends Controller
             $data['logo_path'] = $request->file('logo')->store('experts/logos', 'public');
             $data['logo_locked'] = true; // preserve manual upload against later auto-discovery
             $logoUpdated = true;
-        } elseif ($request->hasFile('logo')) {
+        } elseif (! $isInterim && $request->hasFile('logo')) {
             return back()
                 ->withInput()
                 ->with('error', 'Logo-Upload fehlgeschlagen. Bitte eine gültige Bilddatei (JPG, PNG, WebP, max. 4 MB) wählen.');

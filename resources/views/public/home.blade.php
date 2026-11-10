@@ -13,7 +13,7 @@
                 Ihr Lebenswerk.<br>
                 <em>In neuen, guten Händen.</em>
             </h1>
-            <p class="nh-hero__lead">Das Schweizer Verzeichnis für M&A- und Nachfolge-Experten — geprüft, kantonal, diskret.</p>
+            <p class="nh-hero__lead">Ein Unternehmensverkauf ist mehr als eine Transaktion — wir verbinden Sie mit geprüften Experten, die den Weg diskret und menschlich begleiten.</p>
 
             <form class="nh-finder" method="get" action="{{ route('directory.index') }}" role="search" aria-label="Experten finden" data-hero-finder>
                 <div class="nh-finder__head">

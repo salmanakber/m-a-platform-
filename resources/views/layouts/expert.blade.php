@@ -8,6 +8,10 @@
     @include('partials.theme-styles')
 </head>
 <body class="admin-shell admin-shell--expert">
+@php
+    $portalExpert = auth()->user()?->resolvePortalExpert();
+    $isInterim = $portalExpert?->isAdInterim() ?? false;
+@endphp
     <aside class="admin-sidebar admin-sidebar--expert" aria-label="Expertenbereich">
         <a class="admin-sidebar__brand" href="{{ route('expert.dashboard') }}">
             <img src="{{ asset('logo-nachfolge-experten/logo-nachfolge-experten.svg') }}" alt="" width="28" height="26">
@@ -19,23 +23,31 @@
             <a href="{{ route('expert.leads.index') }}" class="{{ request()->routeIs('expert.leads.*') ? 'is-active' : '' }}">Anfragen</a>
 
             <p class="admin-sidebar__label">Profil</p>
-            <a href="{{ route('expert.profile.edit') }}" class="{{ request()->routeIs('expert.profile.*') ? 'is-active' : '' }}">Unternehmen</a>
-            <a href="{{ route('expert.offices.index') }}" class="{{ request()->routeIs('expert.offices.*') ? 'is-active' : '' }}">Standorte</a>
+            <a href="{{ route('expert.profile.edit') }}" class="{{ request()->routeIs('expert.profile.*') ? 'is-active' : '' }}">
+                {{ $isInterim ? 'Mein Profil' : 'Unternehmen' }}
+            </a>
+            <a href="{{ route('expert.offices.index') }}" class="{{ request()->routeIs('expert.offices.*') ? 'is-active' : '' }}">
+                {{ $isInterim ? 'Wohnort / Adresse' : 'Standorte' }}
+            </a>
             <a href="{{ route('expert.cv.index') }}" class="{{ request()->routeIs('expert.cv.*') ? 'is-active' : '' }}">Lebenslauf / CV</a>
             <a href="{{ route('expert.videos.index') }}" class="{{ request()->routeIs('expert.videos.*') ? 'is-active' : '' }}">Videos</a>
-            <a href="{{ route('expert.crawl.index') }}" class="{{ request()->routeIs('expert.crawl.*') ? 'is-active' : '' }}">Website-Import</a>
+            @unless ($isInterim)
+                <a href="{{ route('expert.crawl.index') }}" class="{{ request()->routeIs('expert.crawl.*') ? 'is-active' : '' }}">Website-Import</a>
+            @endunless
 
             <p class="admin-sidebar__label">Wachstum</p>
             <a href="{{ route('expert.promotions.index') }}" class="{{ request()->routeIs('expert.promotions.*') ? 'is-active' : '' }}">Promotionen</a>
             <a href="{{ route('expert.invoices.index') }}" class="{{ request()->routeIs('expert.invoices.*') ? 'is-active' : '' }}">Rechnungen</a>
-            <a href="{{ route('expert.articles.index') }}" class="{{ request()->routeIs('expert.articles.*') ? 'is-active' : '' }}">Artikel / Blog</a>
-            <a href="{{ route('expert.events.index') }}" class="{{ request()->routeIs('expert.events.*') ? 'is-active' : '' }}">Events</a>
+            @unless ($isInterim)
+                <a href="{{ route('expert.articles.index') }}" class="{{ request()->routeIs('expert.articles.*') ? 'is-active' : '' }}">Artikel / Blog</a>
+                <a href="{{ route('expert.events.index') }}" class="{{ request()->routeIs('expert.events.*') ? 'is-active' : '' }}">Events</a>
+            @endunless
         </nav>
         <div class="admin-sidebar__foot">
             <a href="{{ route('home') }}">Website</a>
             @auth
-                @if (auth()->user()->expert?->is_public && auth()->user()->expert?->status === 'approved')
-                    <a href="{{ route('experts.show', auth()->user()->expert->slug) }}" target="_blank" rel="noopener">Mein Profil</a>
+                @if ($portalExpert?->is_public && $portalExpert?->status === 'approved')
+                    <a href="{{ route('experts.show', $portalExpert->slug) }}" target="_blank" rel="noopener">Mein Profil</a>
                 @endif
             @endauth
         </div>

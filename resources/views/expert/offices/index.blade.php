@@ -5,19 +5,26 @@
 @section('breadcrumbs')
     <a href="{{ route('expert.dashboard') }}">Dashboard</a>
     <span>/</span>
-    <span>Standorte</span>
+    <span>{{ ($expert?->isAdInterim() ?? false) ? 'Wohnort / Adresse' : 'Standorte' }}</span>
 @endsection
 
 @section('content')
+@php $isInterim = $expert?->isAdInterim() ?? false; @endphp
 <div class="xp-page">
     <header class="xp-hero xp-hero--compact">
         <div class="xp-hero__copy">
             <p class="xp-hero__kicker">Profil</p>
-            <h1>Standorte &amp; Adresse</h1>
-            <p>Hinterlegen Sie Ihre Geschäftsadresse — daraus werden Kartenmarker (Lat/Lng) für das öffentliche Verzeichnis gesetzt.</p>
+            <h1>{{ $isInterim ? 'Wohnort &amp; Adresse' : 'Standorte &amp; Adresse' }}</h1>
+            <p>
+                @if ($isInterim)
+                    Hinterlegen Sie Ihren Wohnort bzw. Ihre Adresse — daraus werden Kartenmarker (Lat/Lng) für das öffentliche Verzeichnis gesetzt.
+                @else
+                    Hinterlegen Sie Ihre Geschäftsadresse — daraus werden Kartenmarker (Lat/Lng) für das öffentliche Verzeichnis gesetzt.
+                @endif
+            </p>
         </div>
         <div class="xp-hero__actions">
-            <a class="btn btn--ghost btn--small" href="{{ route('expert.profile.edit') }}">Unternehmen</a>
+            <a class="btn btn--ghost btn--small" href="{{ route('expert.profile.edit') }}">{{ $isInterim ? 'Mein Profil' : 'Unternehmen' }}</a>
         </div>
     </header>
 

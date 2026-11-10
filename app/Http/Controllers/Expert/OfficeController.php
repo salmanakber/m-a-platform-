@@ -24,7 +24,7 @@ class OfficeController extends Controller
 
     public function index(): View
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
         $cantons = Canton::query()->orderBy('name_de')->get();
 
         return view('expert.offices.index', [

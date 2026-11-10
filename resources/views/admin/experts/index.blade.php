@@ -70,10 +70,11 @@
     </div>
 
     <div class="admin-status-chips" role="group" aria-label="Status schnell filtern">
-        <a class="admin-status-chip {{ ($status ?? '') === '' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', array_filter(['q' => $q ?: null, 'canton_id' => $cantonId ?: null])) }}">Alle</a>
-        <a class="admin-status-chip {{ ($status ?? '') === 'pending' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', array_filter(['status' => 'pending', 'q' => $q ?: null, 'canton_id' => $cantonId ?: null])) }}">Ausstehend</a>
-        <a class="admin-status-chip {{ ($status ?? '') === 'approved' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', array_filter(['status' => 'approved', 'q' => $q ?: null, 'canton_id' => $cantonId ?: null])) }}">Freigegeben</a>
-        <a class="admin-status-chip {{ ($status ?? '') === 'rejected' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', array_filter(['status' => 'rejected', 'q' => $q ?: null, 'canton_id' => $cantonId ?: null])) }}">Abgelehnt</a>
+        <a class="admin-status-chip {{ ($status ?? '') === '' && ($group ?? '') === '' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', array_filter(['q' => $q ?: null, 'canton_id' => $cantonId ?: null])) }}">Alle</a>
+        <a class="admin-status-chip {{ ($status ?? '') === 'pending' && ($group ?? '') === '' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', array_filter(['status' => 'pending', 'q' => $q ?: null, 'canton_id' => $cantonId ?: null])) }}">Ausstehend</a>
+        <a class="admin-status-chip {{ ($status ?? '') === 'pending' && ($group ?? '') === 'ad_interim' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', ['status' => 'pending', 'gruppe' => 'ad_interim']) }}">Ad Interim ausstehend</a>
+        <a class="admin-status-chip {{ ($status ?? '') === 'approved' && ($group ?? '') === '' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', array_filter(['status' => 'approved', 'q' => $q ?: null, 'canton_id' => $cantonId ?: null])) }}">Freigegeben</a>
+        <a class="admin-status-chip {{ ($status ?? '') === 'rejected' && ($group ?? '') === '' ? 'is-on' : '' }}" href="{{ route('admin.experts.index', array_filter(['status' => 'rejected', 'q' => $q ?: null, 'canton_id' => $cantonId ?: null])) }}">Abgelehnt</a>
     </div>
 
     <form method="get" class="admin-filterbar" novalidate>
@@ -205,11 +206,19 @@
                                     <input type="checkbox" name="ids[]" value="{{ $expert->id }}" class="row-check" form="expertsBulkForm">
                                 </td>
                                 <td>
+                                    @php
+                                        $listName = $expert->isAdInterim()
+                                            ? ($expert->publicDisplayName() ?: $expert->company_name)
+                                            : $expert->company_name;
+                                    @endphp
                                     <div class="entity-primary">
-                                        <div class="entity-avatar">{{ mb_strtoupper(mb_substr($expert->company_name, 0, 1)) }}</div>
+                                        <div class="entity-avatar">{{ mb_strtoupper(mb_substr($listName ?: '?', 0, 1)) }}</div>
                                         <div>
-                                            <p class="entity-name">{{ $expert->company_name }}</p>
+                                            <p class="entity-name">{{ $listName }}</p>
                                             <p class="entity-sub">
+                                                @if ($expert->isAdInterim())
+                                                    <span class="pill pill--muted" style="margin-right:0.25rem;">Ad Interim</span>
+                                                @endif
                                                 @if ($office)
                                                     {{ $office->city }}@if($office->canton) · {{ $office->canton->code }}@endif
                                                 @else
