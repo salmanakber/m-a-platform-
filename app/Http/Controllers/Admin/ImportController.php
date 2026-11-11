@@ -35,10 +35,15 @@ class ImportController extends Controller
             ->where('status', \App\Support\ExpertStatus::PENDING)
             ->count();
 
+        $runPayloads = $runs->mapWithKeys(function (ImportRun $run) {
+            return [(string) $run->id => $this->serializeRun($run, true)];
+        })->all();
+
         return view('admin.import.index', [
             'defaultExists' => $defaultExists,
             'defaultPath' => 'storage/app/'.TelsearchImportService::IMPORT_PATH,
             'runs' => $runs,
+            'runPayloads' => $runPayloads,
             'pendingImported' => $pendingImported,
         ]);
     }
