@@ -31,14 +31,14 @@
             <p class="xp-hero__kicker">{{ $isInterim ? 'Ad Interim' : 'Unternehmen' }}</p>
             <h1>Profil bearbeiten</h1>
             @if ($isInterim)
-                <p>Öffentlich sichtbar sind Vorname + Nachname-Initial (z.&nbsp;B. Oliver A.), Ort und Ihr Lebenslauf. Weitere Felder steuern Ihr Dashboard und Anfragen.</p>
+                <p>Öffentlich sichtbar: Vorname + Initial (z.&nbsp;B. Oliver A.), Ort und ein Kurzprofil. Den ausführlichen Lebenslauf stellen Sie bei Anfragen bereit.</p>
             @else
                 <p>Öffentlich sichtbar sind Name, Adresse, Ort und Logo. Weitere Felder steuern Ihr Dashboard und Anfragen.</p>
             @endif
         </div>
         @if ($isInterim)
             <div class="xp-hero__actions">
-                <a class="btn btn--small" href="{{ route('expert.cv.index') }}">Lebenslauf / CV →</a>
+                <a class="btn btn--small" href="{{ route('expert.cv.index') }}">CV-Studio →</a>
             </div>
         @endif
     </header>
@@ -49,10 +49,10 @@
         @if ($isInterim)
             <div class="xp-action-strip" style="margin-bottom:1rem;">
                 <div>
-                    <strong>Lebenslauf hochladen</strong>
-                    <p>Als Ad Interim ist Ihr CV zentral. Legen Sie ihn im CV-Studio an oder bearbeiten Sie ihn dort.</p>
+                    <strong>Kurz-CV für Anfragen</strong>
+                    <p>Auf dem öffentlichen Profil erscheint nur das Kurzprofil. Laden Sie hier eine kompakte PDF-Fassung hoch — bei einer Anfrage können Sie sie in der Antwort mitsenden.</p>
                 </div>
-                <a class="btn btn--small" href="{{ route('expert.cv.index') }}">Zum CV-Studio</a>
+                <a class="btn btn--small" href="{{ route('expert.cv.index') }}">CV-Studio öffnen</a>
             </div>
         @endif
         <div class="xp-profile-layout">
@@ -312,12 +312,25 @@
                 </div>
 
                 @if ($isInterim)
+                <div class="form-group">
+                    <label for="cv_file">Kurz-CV (PDF) für Anfragen</label>
+                    <input class="form-control" type="file" name="cv_file" id="cv_file" accept="application/pdf,.pdf">
+                    @error('cv_file')<p class="field-error">{{ $message }}</p>@enderror
+                    @if ($expert->cv_path)
+                        <p class="field-hint" style="margin-top:0.35rem;">
+                            Aktuell hinterlegt:
+                            <a href="{{ asset('storage/'.$expert->cv_path) }}" target="_blank" rel="noopener">Kurz-CV öffnen</a>
+                        </p>
+                    @else
+                        <p class="field-hint" style="margin-top:0.35rem;">Optional — kompakter Lebenslauf (nicht öffentlich, nur für Ihre Antworten auf Anfragen).</p>
+                    @endif
+                </div>
                 <div class="xp-crawl-hint">
                     <div>
-                        <strong>Lebenslauf / CV</strong>
-                        <p>Erstellen und pflegen Sie Ihren Lebenslauf im CV-Studio — das ist Ihr öffentliches Aushängeschild.</p>
+                        <strong>CV-Studio</strong>
+                        <p>Ausführlichen Lebenslauf pflegen oder per KI eine kompakte Fassung erzeugen — für Antworten an interessierte Parteien.</p>
                     </div>
-                    <a class="btn btn--ghost btn--small" href="{{ route('expert.cv.index') }}">Zum CV</a>
+                    <a class="btn btn--ghost btn--small" href="{{ route('expert.cv.index') }}">Zum CV-Studio</a>
                 </div>
                 @else
                 <div class="xp-crawl-hint">

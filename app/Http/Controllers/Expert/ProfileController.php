@@ -65,6 +65,7 @@ class ProfileController extends Controller
             'interim_criteria' => ['nullable', 'string', 'max:5000'],
             'equity_capital' => ['nullable', 'string', 'max:120'],
             'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
+            'cv_file' => ['nullable', 'file', 'mimes:pdf', 'max:8192'],
             'contact_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
             'remove_contact_photo' => ['nullable', 'boolean'],
             'gallery' => ['nullable', 'array', 'max:6'],
@@ -122,6 +123,18 @@ class ProfileController extends Controller
             return back()
                 ->withInput()
                 ->with('error', 'Logo-Upload fehlgeschlagen. Bitte eine gültige Bilddatei (JPG, PNG, WebP, max. 4 MB) wählen.');
+        }
+
+        if ($isInterim && $request->hasFile('cv_file') && $request->file('cv_file')->isValid()) {
+            if ($expert->cv_path) {
+                Storage::disk('public')->delete($expert->cv_path);
+            }
+            Storage::disk('public')->makeDirectory('experts/cv');
+            $data['cv_path'] = $request->file('cv_file')->store('experts/cv', 'public');
+        } elseif ($isInterim && $request->hasFile('cv_file')) {
+            return back()
+                ->withInput()
+                ->with('error', 'CV-Upload fehlgeschlagen. Bitte eine PDF-Datei (max. 8 MB) wählen.');
         }
 
         if ($request->boolean('remove_contact_photo') && $expert->contact_photo_path) {

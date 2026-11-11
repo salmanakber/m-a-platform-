@@ -147,8 +147,8 @@
 
                     @if ($isInterim)
                         <section class="xp-card reveal-on-scroll">
-                            <h2 class="xp-card__title">Profil Ad Interim</h2>
-                            <p class="xp-card__sub">Future Owner / Ad Interim Nachfolge — diskret und prüfbar.</p>
+                            <h2 class="xp-card__title">Kurzprofil (CV-Überblick)</h2>
+                            <p class="xp-card__sub">Kompakte Übersicht für interessierte Parteien — der ausführliche Lebenslauf wird bei Kontakt / Antwort bereitgestellt.</p>
                             @if (filled($expert->equity_capital))
                                 <p style="margin:0 0 0.75rem;"><strong>Eigenkapital:</strong> {{ $expert->equity_capital }}</p>
                             @endif
@@ -175,6 +175,7 @@
                                     <p>{{ $expert->description }}</p>
                                 </div>
                             @endif
+                            <p class="xp-muted" style="margin:1rem 0 0;font-size:0.9rem;">Bei einer Anfrage kann der Ad-Interim-Experte eine Kurzfassung des Lebenslaufs mit der Antwort mitsenden.</p>
                         </section>
                         @if ($office)
                             <section class="xp-card reveal-on-scroll" style="margin-top:1.15rem;">

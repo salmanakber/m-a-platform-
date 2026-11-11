@@ -15,13 +15,14 @@ class LeadController extends Controller
 {
     public function index(): View
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
 
         $leads = $expert
             ? Lead::query()->where('expert_id', $expert->id)->with('canton')->orderByDesc('created_at')->paginate(20)
             : Lead::query()->whereRaw('1 = 0')->paginate(20);
 
         return view('expert.leads.index', [
+            'expert' => $expert,
             'leads' => $leads,
             'statuses' => LeadStatus::all(),
         ]);
@@ -29,7 +30,7 @@ class LeadController extends Controller
 
     public function show(Lead $lead): View
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
 
         if ($expert === null || (int) $lead->expert_id !== (int) $expert->id) {
             abort(403);
@@ -38,6 +39,7 @@ class LeadController extends Controller
         $lead->load(['canton', 'statusHistories']);
 
         return view('expert.leads.show', [
+            'expert' => $expert,
             'lead' => $lead,
             'statuses' => LeadStatus::all(),
         ]);
@@ -45,7 +47,7 @@ class LeadController extends Controller
 
     public function updateStatus(Request $request, Lead $lead): RedirectResponse
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
 
         if ($expert === null || (int) $lead->expert_id !== (int) $expert->id) {
             abort(403);

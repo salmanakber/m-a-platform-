@@ -143,8 +143,9 @@ class DirectoryController extends Controller
         $markers = [];
 
         foreach ($experts as $expert) {
-            // Marktplätze: card/list only — never as map pins.
-            if (($expert->professional_group ?: '') === ProfessionalGroup::MARKTPLATZ) {
+            // Marktplätze + Ad Interim: list/cards only — never as map needles.
+            $group = $expert->professional_group ?: '';
+            if ($group === ProfessionalGroup::MARKTPLATZ || $group === ProfessionalGroup::AD_INTERIM) {
                 continue;
             }
 

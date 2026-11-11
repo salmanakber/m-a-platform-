@@ -44,8 +44,9 @@ class ImportController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'file' => ['nullable', 'file', 'mimes:xlsx,xls,csv,txt', 'max:51200'],
+        $request->validate([
+            // Some browsers send octet-stream for .xlsx — validate extension below.
+            'file' => ['nullable', 'file', 'max:51200'],
             'use_default' => ['nullable', 'boolean'],
             'geocode' => ['nullable', 'boolean'],
         ]);
@@ -53,6 +54,15 @@ class ImportController extends Controller
         $file = $request->file('file');
         $useDefault = $request->boolean('use_default');
         $geocode = $request->has('geocode') ? $request->boolean('geocode') : true;
+
+        if ($file) {
+            $ext = strtolower($file->getClientOriginalExtension() ?: '');
+            if (! in_array($ext, ['xlsx', 'xls', 'csv', 'txt'], true)) {
+                return back()->withErrors([
+                    'file' => 'Bitte eine Datei im Format XLSX, XLS oder CSV hochladen.',
+                ]);
+            }
+        }
 
         if (! $file && ! $useDefault) {
             return back()->withErrors([

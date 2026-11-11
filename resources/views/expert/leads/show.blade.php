@@ -2,7 +2,25 @@
 
 @section('title', 'Anfrage')
 
+@section('breadcrumbs')
+    <a href="{{ route('expert.dashboard') }}">Dashboard</a>
+    <span>/</span>
+    <a href="{{ route('expert.leads.index') }}">Anfragen</a>
+    <span>/</span>
+    <span>{{ $lead->owner_name }}</span>
+@endsection
+
 @section('content')
+@php
+    $expert = $expert ?? auth()->user()?->resolvePortalExpert();
+    $isInterim = $expert?->isAdInterim() ?? false;
+    $cvUrl = ($expert && $expert->cv_path) ? asset('storage/'.$expert->cv_path) : null;
+    $mailto = 'mailto:'.rawurlencode($lead->email)
+        .'?subject='.rawurlencode('Ihre Anfrage auf nachfolge-experten.ch')
+        .($cvUrl ? '&body='.rawurlencode("Guten Tag {$lead->owner_name},\n\nvielen Dank für Ihre Anfrage. Anbei / unter dem Link finden Sie eine Kurzfassung meines Profils:\n{$cvUrl}\n\nFreundliche Grüsse") : '');
+@endphp
+
+<div class="xp-page">
     <a href="{{ route('expert.leads.index') }}" class="back-link">← Zurück</a>
     <h1 style="font-family:var(--font-display);margin-top:0;">{{ $lead->owner_name }}</h1>
 
@@ -19,6 +37,30 @@
         <div class="card"><strong>Nachricht</strong><p style="margin:0.5rem 0 0;">{{ $lead->message }}</p></div>
     @endif
 
+    @if ($isInterim)
+        <div class="xp-action-strip" style="margin:1rem 0;">
+            <div>
+                <strong>Kurz-CV an Interessenten</strong>
+                <p>
+                    @if ($cvUrl)
+                        Öffentliches Profil zeigt nur den Überblick — hier können Sie die Kurzfassung mitsenden.
+                    @else
+                        Noch kein Kurz-CV hinterlegt. Laden Sie eine PDF unter Profil hoch oder erzeugen Sie eine im CV-Studio.
+                    @endif
+                </p>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                @if ($cvUrl)
+                    <a class="btn btn--small" href="{{ $cvUrl }}" target="_blank" rel="noopener">Kurz-CV öffnen</a>
+                    <a class="btn btn--ghost btn--small" href="{{ $mailto }}">Antwort + CV-Link</a>
+                @else
+                    <a class="btn btn--small" href="{{ route('expert.profile.edit') }}">Kurz-CV hochladen</a>
+                    <a class="btn btn--ghost btn--small" href="{{ route('expert.cv.index') }}">CV-Studio</a>
+                @endif
+            </div>
+        </div>
+    @endif
+
     <form method="post" action="{{ route('expert.leads.update-status', $lead) }}" class="card">
         @csrf
         @method('PATCH')
@@ -32,4 +74,5 @@
         </div>
         <button type="submit" class="btn btn--small">Aktualisieren</button>
     </form>
+</div>
 @endsection

@@ -128,7 +128,7 @@ class NotificationService
         $this->sendInvoiceEmail($invoice, 'invoice_confirmation', [
             'headline' => 'Bestätigung vor Rechnung',
             'preheader' => 'Bitte prüfen Sie die Angaben zu '.$invoice->invoice_number,
-            'ctaUrl' => route('expert.invoices.show', $invoice),
+            'ctaUrl' => route('invoices.portal', $invoice),
             'ctaLabel' => 'Zum Login / Rechnung',
             'paymentHint' => 'Dies ist noch keine Rechnung — nur die Bestätigung der gewählten Leistung. Die Rechnung folgt in einer separaten E-Mail.',
         ]);
@@ -144,7 +144,7 @@ class NotificationService
         $this->sendInvoiceEmail($invoice, 'invoice_created', [
             'headline' => 'Ihre Rechnung',
             'preheader' => 'Rechnung '.$invoice->invoice_number.' — bitte zur Zahlung',
-            'ctaUrl' => route('expert.invoices.show', $invoice),
+            'ctaUrl' => route('invoices.portal', $invoice),
             'ctaLabel' => 'Rechnung im Login öffnen',
             'paymentHint' => is_string($hint) && $hint !== '' ? $hint : 'Bitte überweisen Sie den Betrag unter Angabe der Rechnungsnummer.',
         ]);
@@ -155,7 +155,7 @@ class NotificationService
         $this->sendInvoiceEmail($invoice, 'invoice_paid', [
             'headline' => 'Zahlung bestätigt',
             'preheader' => 'Rechnung '.$invoice->invoice_number.' ist bezahlt',
-            'ctaUrl' => route('expert.invoices.show', $invoice),
+            'ctaUrl' => route('invoices.portal', $invoice),
             'ctaLabel' => 'Zum Login / Rechnung',
             'paymentHint' => null,
         ]);

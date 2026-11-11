@@ -53,7 +53,9 @@ class MapController extends Controller
         $offices = ExpertOffice::query()
             ->whereHas('expert', function ($query) use ($direction, $group) {
                 $query->where('status', ExpertStatus::APPROVED)
-                    ->where('is_public', true);
+                    ->where('is_public', true)
+                    // Ad Interim = natural persons / CV — not shown as map needles.
+                    ->where('professional_group', '!=', ProfessionalGroup::AD_INTERIM);
 
                 if ($direction === 'kaufen') {
                     $query->where('offers_buy', true);
@@ -87,6 +89,9 @@ class MapController extends Controller
             }
 
             $groupKey = $office->expert->professional_group ?: ProfessionalGroup::MA_SPECIALIST;
+            if ($groupKey === ProfessionalGroup::AD_INTERIM) {
+                continue;
+            }
 
             $markers[] = [
                 'id' => 'office-'.$office->id,

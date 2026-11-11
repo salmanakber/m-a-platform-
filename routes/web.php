@@ -42,6 +42,7 @@ use App\Http\Controllers\PublicSite\LeadController as PublicLeadController;
 use App\Http\Controllers\PublicSite\MapController;
 use App\Http\Controllers\PublicSite\PageController as PublicPageController;
 use App\Http\Controllers\PublicSite\RegistrationController;
+use App\Http\Controllers\InvoicePortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -85,6 +86,11 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
+
+// Invoice link from e-mail (works for expert + admin after login).
+Route::get('/rechnung/{invoice}', [InvoicePortalController::class, 'show'])
+    ->middleware('auth')
+    ->name('invoices.portal');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');

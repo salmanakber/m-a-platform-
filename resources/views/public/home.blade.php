@@ -62,28 +62,51 @@
         </div>
 
         <aside class="nh-match" aria-label="Empfohlene Experten" data-banner-slider>
-            @if (($bannerCards ?? collect())->isNotEmpty())
-                <div class="nh-match__chrome">
-                    <div class="nh-match__badge">
-                        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2l2.4 4.9L20 8.2l-3.6 3.5.9 5.2L12 14.8 6.7 16.9l.9-5.2L4 8.2l5.6-1.3L12 2z"/></svg>
-                        Empfohlen
-                    </div>
-                    @if ($bannerCards->count() > 1)
-                        <div class="nh-match__nav">
-                            <button type="button" class="nh-match__arrow" data-banner-prev aria-label="Vorheriger">
-                                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
-                            </button>
-                            <button type="button" class="nh-match__arrow" data-banner-next aria-label="Nächster">
-                                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="m10 6-1.4 1.4L12.2 12l-3.6 4.6L10 18l6-6z"/></svg>
-                            </button>
-                        </div>
-                    @endif
-                </div>
+            @php
+                $heroOpenRemark = $nationalContactRemark
+                    ?? 'Platz frei — melden Sie sich bei uns für eine Top-Position auf nachfolge-experten.ch.';
+                $bannerList = collect($bannerCards ?? [])->values();
+                $bannerByPos = $bannerList->mapWithKeys(function ($c, int $i) {
+                    $pos = (int) ($c['position'] ?? $c['n'] ?? 0);
+                    if ($pos < 1) {
+                        $pos = $i + 1;
+                    }
 
-                <div class="nh-match__viewport">
-                    <div class="nh-match__slides" data-banner-track>
-                        @foreach ($bannerCards as $index => $card)
-                            <div class="nh-match__slide {{ $index === 0 ? 'is-active' : '' }}" data-banner-slide @if($index !== 0) hidden @endif>
+                    return [$pos => $c];
+                });
+                $bannerSlots = collect(range(1, 3))->map(function (int $pos) use ($bannerByPos) {
+                    $card = $bannerByPos->get($pos);
+                    if ($card) {
+                        return ['type' => 'filled', 'pos' => $pos, 'card' => $card];
+                    }
+
+                    return ['type' => 'open', 'pos' => $pos];
+                });
+                $filledBannerCount = $bannerSlots->where('type', 'filled')->count();
+            @endphp
+            <div class="nh-match__chrome">
+                <div class="nh-match__badge">
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2l2.4 4.9L20 8.2l-3.6 3.5.9 5.2L12 14.8 6.7 16.9l.9-5.2L4 8.2l5.6-1.3L12 2z"/></svg>
+                    Empfohlen
+                </div>
+                @if ($bannerSlots->count() > 1)
+                    <div class="nh-match__nav">
+                        <button type="button" class="nh-match__arrow" data-banner-prev aria-label="Vorheriger">
+                            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+                        </button>
+                        <button type="button" class="nh-match__arrow" data-banner-next aria-label="Nächster">
+                            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="m10 6-1.4 1.4L12.2 12l-3.6 4.6L10 18l6-6z"/></svg>
+                        </button>
+                    </div>
+                @endif
+            </div>
+
+            <div class="nh-match__viewport">
+                <div class="nh-match__slides" data-banner-track>
+                    @foreach ($bannerSlots as $index => $slot)
+                        <div class="nh-match__slide {{ $index === 0 ? 'is-active' : '' }}" data-banner-slide @if($index !== 0) hidden @endif>
+                            @if ($slot['type'] === 'filled')
+                                @php $card = $slot['card']; @endphp
                                 <div class="nh-match__row">
                                     @if ($card['logo'])
                                         <span class="nh-avatar nh-avatar--logo"><img src="{{ $card['logo'] }}" alt=""></span>
@@ -106,14 +129,30 @@
                                     <span>{{ $card['place_line'] }}</span>
                                 </div>
                                 <a class="nh-btn nh-btn--ghost nh-btn--block" href="{{ $card['url'] }}">Profil ansehen ↗</a>
-                            </div>
-                        @endforeach
-                    </div>
+                            @else
+                                @php
+                                    $openHref = auth()->user()?->resolvePortalExpert()
+                                        ? route('expert.promotions.index', ['scope' => 'hero_match'])
+                                        : route('registration.create', ['intent' => 'promotion', 'scope' => 'hero_match', 'platz' => $slot['pos']]);
+                                @endphp
+                                <div class="nh-match__row">
+                                    <span class="nh-avatar nh-avatar--contact" aria-hidden="true">?</span>
+                                    <div>
+                                        <strong>Platz {{ $slot['pos'] }} · OFFEN</strong>
+                                        <span>Top empfohlen</span>
+                                    </div>
+                                </div>
+                                <div class="nh-match__meta">
+                                    <span>{{ $heroOpenRemark }}</span>
+                                </div>
+                                <a class="nh-btn nh-btn--ghost nh-btn--block" href="{{ $openHref }}">Platz anfragen ↗</a>
+                            @endif
+                        </div>
+                    @endforeach
                 </div>
-            @else
-                <div class="nh-match__badge">Empfohlen</div>
-                <p class="nh-match__empty">Nutzen Sie die Suche links — oder entdecken Sie alle geprüften Profile im Verzeichnis.</p>
-                <a class="nh-btn nh-btn--ghost nh-btn--block" href="{{ route('directory.index') }}">Expertenverzeichnis ↗</a>
+            </div>
+            @if ($filledBannerCount === 0)
+                <p class="nh-match__hint">Alle 3 Empfohlen-Plätze sind frei — buchen Sie eine Top-Position.</p>
             @endif
         </aside>
     </div>
@@ -132,15 +171,13 @@
         @if (!empty($stats['rating']))
             <div><b>Ø {{ number_format($stats['rating'], 1) }}</b><span>Kundenbewertung</span></div>
         @endif
-        @if (($bannerCards ?? collect())->count() > 1)
-            <div class="nh-match__dots nh-match__dots--stats" data-banner-dots role="tablist" aria-label="Empfohlene Experten">
-                @foreach ($bannerCards as $index => $card)
-                    <button type="button" class="nh-match__dot {{ $index === 0 ? 'is-on' : '' }}" data-banner-dot="{{ $index }}" aria-label="Slide {{ $index + 1 }}">
-                        <span class="nh-match__dot-fill" data-banner-dot-fill></span>
-                    </button>
-                @endforeach
-            </div>
-        @endif
+        <div class="nh-match__dots nh-match__dots--stats" data-banner-dots role="tablist" aria-label="Empfohlene Experten">
+            @for ($dot = 0; $dot < 3; $dot++)
+                <button type="button" class="nh-match__dot {{ $dot === 0 ? 'is-on' : '' }}" data-banner-dot="{{ $dot }}" aria-label="Slide {{ $dot + 1 }}">
+                    <span class="nh-match__dot-fill" data-banner-dot-fill></span>
+                </button>
+            @endfor
+        </div>
     </div>
 </section>
 @endsection

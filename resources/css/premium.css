@@ -7276,6 +7276,12 @@ body.is-public-redesign .site-nav .nav-drop__menu a:hover {
 }
 .nh-match__meta em { color: var(--nh-gold); font-style: normal; font-weight: 700; }
 .nh-match__empty { color: rgba(255,255,255,0.72); margin: 0 0 1rem; line-height: 1.55; }
+.nh-match__hint {
+    margin: 0.75rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: rgba(245,241,234,0.7);
+}
 
 .nh-avatar {
     width: 52px; height: 52px; border-radius: 999px;

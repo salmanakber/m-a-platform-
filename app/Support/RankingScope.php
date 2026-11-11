@@ -34,7 +34,7 @@ final class RankingScope
     public static function help(string $key): string
     {
         return match ($key) {
-            self::HERO_MATCH => 'Bis zu 3 Experten im Startseiten-Banner (rechts, Slider).',
+            self::HERO_MATCH => 'Bis zu 3 Experten im Startseiten-Banner (rechts, Slider). Leere Plätze erscheinen als «OFFEN».',
             self::NATIONAL_TOP5 => 'Bis zu 6 Experten für die nationale Rangliste (Startseite Berater). Leere Plätze erscheinen als «OFFEN».',
             self::CANTON_TOP3 => 'Bis zu 6 Experten pro Kanton. Leere Plätze erscheinen als «OFFEN».',
             self::GROUP_TOP => 'Bis zu 6 Experten für M&A, Juristen, Treuhand, Ad Interim oder Marktplätze.',

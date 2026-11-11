@@ -248,10 +248,53 @@ class TelsearchImportService
             return [];
         }
 
+        // Drop completely empty trailing columns/rows noise.
+        $matrix = array_values(array_filter($matrix, fn ($row) => is_array($row) && ! $this->rowIsEmpty($row)));
+        if ($matrix === []) {
+            return [];
+        }
+
+        $first = $matrix[0];
+        $layout = $this->detectPositionalLayout($first);
+
+        if ($layout !== null) {
+            // Headerless exports (KMU Next, Deal Suite, …): map by column index.
+            $rows = [];
+            foreach ($matrix as $row) {
+                if ($this->rowIsEmpty($row)) {
+                    continue;
+                }
+                $assoc = $this->assocFromPositionalRow($row, $layout);
+                if ($assoc !== []) {
+                    $rows[] = $assoc;
+                }
+            }
+
+            return $rows;
+        }
+
         $headerRow = array_shift($matrix);
         $headers = [];
         foreach ($headerRow as $i => $header) {
             $headers[$i] = $this->normalizeKey((string) $header);
+        }
+
+        // If "headers" barely match known aliases, fall back to positional guess on full matrix.
+        if ($this->countKnownHeaderHits($headers) < 2) {
+            array_unshift($matrix, $headerRow);
+            $layout = $this->detectPositionalLayout($headerRow) ?? 'kmu_next';
+            $rows = [];
+            foreach ($matrix as $row) {
+                if ($this->rowIsEmpty($row)) {
+                    continue;
+                }
+                $assoc = $this->assocFromPositionalRow($row, $layout);
+                if ($assoc !== []) {
+                    $rows[] = $assoc;
+                }
+            }
+
+            return $rows;
         }
 
         $rows = [];
@@ -270,6 +313,117 @@ class TelsearchImportService
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  array<int, mixed>  $row
+     */
+    private function detectPositionalLayout(array $row): ?string
+    {
+        $cells = [];
+        foreach ($row as $i => $cell) {
+            $cells[(int) $i] = $this->cleanCell($cell);
+        }
+
+        $joinedTail = mb_strtolower(implode(' ', array_slice($cells, 0, 10)));
+        if (str_contains($joinedTail, 'profil öffnen') || str_contains($joinedTail, 'profil oeffnen')) {
+            return 'deal_suite';
+        }
+
+        $c2 = mb_strtolower($cells[2] ?? '');
+        if (in_array($c2, ['mitglied', 'externes unternehmen', 'partner'], true)
+            || str_contains($c2, 'mitglied')
+            || str_contains($c2, 'extern')) {
+            return 'deal_suite';
+        }
+
+        $c3 = $cells[3] ?? '';
+        $c6 = $cells[6] ?? '';
+        $c10 = $cells[10] ?? '';
+        $looksEmail = $c3 !== '' && filter_var($c3, FILTER_VALIDATE_EMAIL);
+        $looksPlz = $c6 !== '' && preg_match('/^\d{4}$/', $c6);
+        $looksWeb = $c10 !== '' && (str_contains($c10, '.') || str_starts_with(mb_strtolower($c10), 'www'));
+
+        // Headerless KMU Next / similar: Firma | Person | Rolle | E-Mail | Tel | Strasse | PLZ | Ort | …
+        if ($looksEmail || ($looksPlz && ($looksWeb || ($cells[4] ?? '') !== ''))) {
+            // Skip if first cell is clearly a header label.
+            $c0 = $this->normalizeKey($cells[0] ?? '');
+            if (! in_array($c0, ['firma', 'firmenname', 'company', 'unternehmen', 'name'], true)) {
+                return 'kmu_next';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, mixed>  $row
+     * @return array<string, string>
+     */
+    private function assocFromPositionalRow(array $row, string $layout): array
+    {
+        $c = fn (int $i) => $this->cleanCell($row[$i] ?? '');
+
+        if ($layout === 'deal_suite') {
+            $company = $c(0);
+            if ($company === '' || mb_strtolower($company) === 'profil öffnen') {
+                return [];
+            }
+            $services = $c(3);
+            $industry = $c(4);
+            $descParts = array_filter([
+                $services !== '' && $services !== '–' && $services !== '-' ? $services : null,
+                $industry !== '' && $industry !== '–' && $industry !== '-' ? 'Branche: '.$industry : null,
+                ($c(2) !== '' ? 'Status: '.$c(2) : null),
+            ]);
+
+            return [
+                'firma' => $company,
+                'beschreibung' => implode(' · ', $descParts),
+                'standort' => $c(1), // often «Schweiz»
+            ];
+        }
+
+        // kmu_next default
+        $company = $c(0);
+        if ($company === '') {
+            return [];
+        }
+
+        return [
+            'firma' => $company,
+            'ansprechpartner' => $c(1),
+            'email' => $c(3),
+            'telefon' => $c(4),
+            'adresse' => $c(5),
+            'plz' => $c(6),
+            'ort' => $c(7),
+            'volladresse' => $c(9) !== '' ? $c(9) : $c(5),
+            'website' => $c(10),
+            'beschreibung' => $c(12),
+            // Land in col 8 is ignored for canton; SwissPlz derives CH cantons from PLZ.
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $headers
+     */
+    private function countKnownHeaderHits(array $headers): int
+    {
+        $known = [];
+        foreach (self::COLUMN_ALIASES as $aliases) {
+            foreach ($aliases as $alias) {
+                $known[$this->normalizeKey($alias)] = true;
+            }
+        }
+        $hits = 0;
+        foreach ($headers as $header) {
+            if ($header !== '' && isset($known[$header])) {
+                $hits++;
+            }
+        }
+
+        return $hits;
     }
 
     /**
@@ -344,18 +498,25 @@ class TelsearchImportService
         return DB::transaction(function () use ($mapped, $fingerprint, $email, $canton, $geocode) {
             $warnings = [];
             $geocoded = false;
-            $existing = Expert::query()->where('import_fingerprint', $fingerprint)->first();
 
-            if (! $existing && ! str_ends_with($email, '@nachfolge-experten.local')) {
-                $existing = Expert::query()->where('email', $email)->first();
+            // 1) Real e-mail wins (upsert already-registered experts).
+            $existing = null;
+            if (! str_ends_with($email, '@nachfolge-experten.local')) {
+                $existing = Expert::query()
+                    ->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])
+                    ->orderBy('id')
+                    ->first();
             }
 
-            // Re-imports after address-parsing improvements may change the fingerprint.
-            // Fall back to same imported company name to avoid duplicates and heal missing offices.
+            // 2) Stable import fingerprint.
             if (! $existing) {
+                $existing = Expert::query()->where('import_fingerprint', $fingerprint)->first();
+            }
+
+            // 3) Same company name (any source) — avoid duplicates when e-mail missing/changed.
+            if (! $existing && ($mapped['company_name'] ?? '') !== '') {
                 $existing = Expert::query()
-                    ->where('imported_from', 'telsearch')
-                    ->where('company_name', $mapped['company_name'])
+                    ->whereRaw('LOWER(company_name) = ?', [mb_strtolower(trim((string) $mapped['company_name']))])
                     ->orderBy('id')
                     ->first();
             }
@@ -644,6 +805,8 @@ class TelsearchImportService
         return match (true) {
             str_contains($key, 'jurist') || str_contains($key, 'anwalt') || str_contains($key, 'recht') => ProfessionalGroup::JURIST,
             str_contains($key, 'marktplatz') || str_contains($key, 'marketplace') || str_contains($key, 'plattform') => ProfessionalGroup::MARKTPLATZ,
+            str_contains($key, 'treuhand') || str_contains($key, 'treuhaender') || str_contains($key, 'fiduc') => ProfessionalGroup::TREUHAND,
+            str_contains($key, 'ad_interim') || str_contains($key, 'interim') || str_contains($key, 'future_owner') => ProfessionalGroup::AD_INTERIM,
             str_contains($key, 'other') || str_contains($key, 'andere') || str_contains($key, 'sonstig') => ProfessionalGroup::OTHER,
             default => ProfessionalGroup::MA_SPECIALIST,
         };

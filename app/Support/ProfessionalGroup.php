@@ -46,29 +46,32 @@ final class ProfessionalGroup
     }
 
     /**
-     * Groups shown on the Switzerland map.
+     * Groups shown on the Switzerland map (Ad Interim intentionally excluded).
      *
      * @return array<string, string>
      */
     public static function mapLabels(): array
     {
-        return self::labels();
+        $labels = self::labels();
+        unset($labels[self::AD_INTERIM]);
+
+        return $labels;
     }
 
     /**
-     * Map pin / UI colors per professional group.
+     * Map pin / UI colors per professional group (high-contrast needles).
      *
      * @return array<string, string>
      */
     public static function colors(): array
     {
         return [
-            self::MA_SPECIALIST => '#009DE1', // blue
-            self::JURIST => '#0B6E4F', // green
+            self::MA_SPECIALIST => '#009DE1', // bright blue
+            self::JURIST => '#0B6E4F', // forest green
             self::MARKTPLATZ => '#C2410C', // terracotta
-            self::TREUHAND => '#6D28D9', // violet
-            self::AD_INTERIM => '#B45309', // amber
-            self::OTHER => '#64748B', // slate
+            self::TREUHAND => '#7C3AED', // vivid violet
+            self::AD_INTERIM => '#D97706', // amber (directory/cards only — not on map)
+            self::OTHER => '#475569', // slate
         ];
     }
 

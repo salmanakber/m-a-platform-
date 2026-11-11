@@ -64,7 +64,7 @@
 
                 <div class="import-form__foot">
                     <button type="submit" class="btn">Import starten</button>
-                    <p>Duplikate werden aktualisiert. Adressen (Adresse + Ort wie «5600 Lenzburg AG») werden als Standorte gespeichert und geocodiert.</p>
+                    <p>Bereits vorhandene E-Mails und Firmennamen werden aktualisiert (Upsert). Auch Listen ohne Headerzeile (z.&nbsp;B. KMU Next / Deal Suite) werden erkannt. Adressen werden geocodiert.</p>
                 </div>
             </form>
         </section>
