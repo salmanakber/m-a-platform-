@@ -51,6 +51,10 @@ class MapController extends Controller
             ->unique();
 
         $offices = ExpertOffice::query()
+            ->where(function ($q) {
+                $q->whereNull('billing_status')
+                    ->orWhere('billing_status', ExpertOffice::BILLING_ACTIVE);
+            })
             ->whereHas('expert', function ($query) use ($direction, $group) {
                 $query->where('status', ExpertStatus::APPROVED)
                     ->where('is_public', true)
@@ -76,6 +80,10 @@ class MapController extends Controller
 
         $markers = [];
         foreach ($offices as $office) {
+            if (! $office->isBillingActive()) {
+                continue;
+            }
+
             $lat = $office->latitude !== null ? (float) $office->latitude : null;
             $lng = $office->longitude !== null ? (float) $office->longitude : null;
 

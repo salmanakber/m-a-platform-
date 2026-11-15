@@ -49,6 +49,12 @@ class NotificationService
         );
 
         $lead->forceFill(['customer_notified_at' => now()])->save();
+
+        $this->notifyAdminPlatformChange(
+            'Neue Anfrage (Interessent)',
+            $lead->owner_name.' hat eine Anfrage an '.($lead->expert->company_name ?? 'einen Experten').' gesendet.',
+            route('admin.leads.index')
+        );
     }
 
     public function sendExpertRegistrationWelcome(Expert $expert): void
@@ -95,6 +101,35 @@ class NotificationService
                 'preheader' => $expert->company_name.' wartet auf Prüfung',
                 'ctaUrl' => rtrim(config('app.url'), '/').'/admin/experten/'.$expert->id,
                 'ctaLabel' => 'Profil prüfen',
+            ])
+        );
+    }
+
+    /**
+     * Admin alert when experts or interested parties change something on the platform.
+     */
+    public function notifyAdminPlatformChange(string $headline, string $message, ?string $ctaUrl = null): void
+    {
+        $adminEmail = $this->settings->get(SettingKey::ADMIN_NOTIFICATION_EMAIL);
+
+        if ($adminEmail === null || $adminEmail === '') {
+            return;
+        }
+
+        $subject = $headline.' — nachfolge-experten.ch';
+        $body = view('emails.partials.admin-platform-change', [
+            'headline' => $headline,
+            'message' => $message,
+        ])->render();
+
+        $this->mailer->send(
+            [$adminEmail],
+            $subject,
+            $this->wrap($subject, $body, [
+                'headline' => $headline,
+                'preheader' => \Illuminate\Support\Str::limit($message, 90),
+                'ctaUrl' => $ctaUrl ?: rtrim(config('app.url'), '/').'/admin',
+                'ctaLabel' => 'Zum Admin',
             ])
         );
     }

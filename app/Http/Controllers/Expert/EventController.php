@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Expert;
 use App\Http\Controllers\Controller;
 use App\Models\Canton;
 use App\Models\Event;
+use App\Services\Email\NotificationService;
 use App\Services\Event\EventAiService;
 use App\Support\EventStatus;
 use Illuminate\Http\JsonResponse;
@@ -16,8 +17,10 @@ use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    public function __construct(private EventAiService $eventAi)
-    {
+    public function __construct(
+        private EventAiService $eventAi,
+        private NotificationService $notifications
+    ) {
     }
 
     public function index(): View
@@ -107,6 +110,12 @@ class EventController extends Controller
             'needs_review' => false,
         ]);
 
+        $this->notifications->notifyAdminPlatformChange(
+            'Neues Event',
+            $expert->company_name.' hat «'.$event->title.'» veröffentlicht.',
+            route('admin.experts.show', $expert)
+        );
+
         return redirect()
             ->route('expert.events.edit', $event)
             ->with('success', 'Event veröffentlicht.');
@@ -140,6 +149,13 @@ class EventController extends Controller
 
         $event->update($payload);
 
+        $expert = $this->requireExpert();
+        $this->notifications->notifyAdminPlatformChange(
+            'Event aktualisiert',
+            $expert->company_name.' hat «'.$event->title.'» aktualisiert.',
+            route('admin.experts.show', $expert)
+        );
+
         return back()->with(
             'success',
             $action === 'publish' ? 'Event geprüft und veröffentlicht.' : 'Event gespeichert.'
@@ -149,7 +165,15 @@ class EventController extends Controller
     public function destroy(Event $event): RedirectResponse
     {
         $this->authorizeEvent($event);
+        $expert = $this->requireExpert();
+        $title = $event->title;
         $event->delete();
+
+        $this->notifications->notifyAdminPlatformChange(
+            'Event entfernt',
+            $expert->company_name.' hat «'.$title.'» entfernt.',
+            route('admin.experts.show', $expert)
+        );
 
         return redirect()
             ->route('expert.events.index')

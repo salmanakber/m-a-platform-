@@ -53,7 +53,7 @@
                         </ul>
                     </div>
                     <button type="submit" class="nh-btn nh-btn--gold nh-finder__submit">
-                        <span>Passende finden</span>
+                        <span>Passende Berater finden</span>
                         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M10 6l-1.4 1.4L12.2 12l-3.6 4.6L10 18l6-6z"/></svg>
                     </button>
                 </div>

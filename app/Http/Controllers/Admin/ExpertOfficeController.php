@@ -33,12 +33,16 @@ class ExpertOfficeController extends Controller
         $validated = $this->validateOffice($request);
         $validated = $this->maybeGeocode($request, $validated);
 
+        $existing = (int) $expert->offices()->count();
         $maxOrder = (int) $expert->offices()->max('sort_order');
-        $makePrimary = $request->boolean('is_primary') || $expert->offices()->count() === 0;
+        $makePrimary = $request->boolean('is_primary') || $existing === 0;
 
         $office = $expert->offices()->create(array_merge($validated, [
             'is_primary' => $makePrimary,
             'sort_order' => $maxOrder + 1,
+            // Admin-created offices are live; no auto-invoice (manual billing if needed).
+            'is_complimentary' => $existing === 0,
+            'billing_status' => ExpertOffice::BILLING_ACTIVE,
         ]));
 
         if ($makePrimary) {

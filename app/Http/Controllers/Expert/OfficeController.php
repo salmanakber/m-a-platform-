@@ -5,8 +5,12 @@ namespace App\Http\Controllers\Expert;
 use App\Http\Controllers\Controller;
 use App\Models\Canton;
 use App\Models\ExpertOffice;
+use App\Models\InvoiceProduct;
+use App\Services\Email\NotificationService;
+use App\Services\Invoice\InvoiceService;
 use App\Services\Maps\GeocodingService;
 use App\Services\Settings\SettingsService;
+use App\Support\AddOnQuota;
 use App\Support\SettingKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +22,9 @@ class OfficeController extends Controller
 {
     public function __construct(
         private GeocodingService $geocoder,
-        private SettingsService $settings
+        private SettingsService $settings,
+        private InvoiceService $invoices,
+        private NotificationService $notifications
     ) {
     }
 
@@ -26,12 +32,16 @@ class OfficeController extends Controller
     {
         $expert = Auth::user()?->resolvePortalExpert();
         $cantons = Canton::query()->orderBy('name_de')->get();
+        $count = $expert ? (int) $expert->offices()->count() : 0;
+        $nextCharge = AddOnQuota::officeChargeForCount($count + 1);
 
         return view('expert.offices.index', [
-            'offices' => $expert?->offices()->with('canton')->orderByDesc('is_primary')->orderBy('sort_order')->get() ?? collect(),
+            'offices' => $expert?->offices()->with(['canton', 'invoice'])->orderByDesc('is_primary')->orderBy('sort_order')->get() ?? collect(),
             'cantons' => $cantons,
             'cantonCodeMap' => $cantons->pluck('id', 'code'),
             'expert' => $expert,
+            'officeCount' => $count,
+            'nextOfficeCharge' => $nextCharge,
             'suggestUrl' => route('expert.offices.suggest'),
             'mapsApiKey' => $this->settings->get(SettingKey::GOOGLE_MAPS_API_KEY),
         ]);
@@ -57,16 +67,58 @@ class OfficeController extends Controller
         $validated = $this->validateOffice($request);
         $validated = $this->maybeGeocode($request, $validated);
 
+        $existing = (int) $expert->offices()->count();
+        $nextCount = $existing + 1;
+        $charge = AddOnQuota::officeChargeForCount($nextCount);
+
         $maxOrder = (int) $expert->offices()->max('sort_order');
-        $makePrimary = $request->boolean('is_primary') || $expert->offices()->count() === 0;
+        $makePrimary = $request->boolean('is_primary') || $existing === 0;
+
+        $invoice = null;
+        $billingStatus = ExpertOffice::BILLING_ACTIVE;
+        $isComplimentary = $charge === null;
+
+        if ($charge !== null) {
+            $product = InvoiceProduct::query()->where('sku', $charge['sku'])->where('is_active', true)->first();
+            if ($product === null) {
+                return back()->withInput()->with('error', 'Preisprodukt für zusätzliche Standorte fehlt. Bitte Admin kontaktieren.');
+            }
+            $invoice = $this->invoices->createFromProduct($expert, $product, [
+                'service_title' => $product->name,
+                'service_detail' => $charge['label'].' · '.$validated['city'].' '.$validated['postal_code'],
+            ]);
+            $this->invoices->notifyCreated($invoice);
+            $billingStatus = ExpertOffice::BILLING_PENDING;
+            // Extra Standort darf nicht Primär sein, solange Zahlung aussteht.
+            if ($makePrimary && $existing > 0) {
+                $makePrimary = false;
+            }
+        }
 
         $office = $expert->offices()->create(array_merge($validated, [
             'is_primary' => $makePrimary,
             'sort_order' => $maxOrder + 1,
+            'is_complimentary' => $isComplimentary,
+            'billing_status' => $billingStatus,
+            'invoice_id' => $invoice?->id,
         ]));
 
         if ($makePrimary) {
             $this->syncPrimary($expert->id, $office->id);
+        }
+
+        $this->notifications->notifyAdminPlatformChange(
+            'Neuer Standort',
+            $expert->company_name.' hat einen Standort hinzugefügt ('.$validated['city'].').',
+            route('admin.experts.show', $expert)
+        );
+
+        if ($invoice) {
+            return back()->with(
+                'success',
+                $charge['label'].' erfasst (CHF '.number_format($charge['price'], 0).'/Mt.). Rechnung '.$invoice->invoice_number
+                .' — nach Zahlung erscheint der Standort öffentlich auf der Karte.'
+            );
         }
 
         $msg = 'Standort gespeichert.';
@@ -95,6 +147,12 @@ class OfficeController extends Controller
             $this->syncPrimary($expert->id, $office->id);
         }
 
+        $this->notifications->notifyAdminPlatformChange(
+            'Standort aktualisiert',
+            $expert->company_name.' hat einen Standort geändert ('.$office->city.').',
+            route('admin.experts.show', $expert)
+        );
+
         $msg = 'Standort aktualisiert.';
         if (! empty($validated['latitude']) && ! empty($validated['longitude'])) {
             $msg = 'Standort aktualisiert und auf der Karte positioniert.';
@@ -108,14 +166,21 @@ class OfficeController extends Controller
         $expert = $this->requireExpert();
         $this->authorizeOffice($expert->id, $office);
 
+        $city = $office->city;
         $office->delete();
+
+        $this->notifications->notifyAdminPlatformChange(
+            'Standort entfernt',
+            $expert->company_name.' hat einen Standort entfernt ('.$city.').',
+            route('admin.experts.show', $expert)
+        );
 
         return back()->with('success', 'Standort entfernt.');
     }
 
     private function requireExpert()
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
 
         if ($expert === null) {
             abort(403);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Expert;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExpertMedia;
+use App\Services\Email\NotificationService;
 use App\Support\ProfessionalGroup;
 use App\Support\TextLines;
 use App\Support\UrlNormalizer;
@@ -15,6 +16,10 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function __construct(private NotificationService $notifications)
+    {
+    }
+
     public function edit(): View
     {
         $expert = Auth::user()?->resolvePortalExpert();
@@ -193,6 +198,12 @@ class ProfileController extends Controller
                 ]);
             }
         }
+
+        $this->notifications->notifyAdminPlatformChange(
+            'Profil aktualisiert',
+            $expert->company_name.' hat das Expertenprofil aktualisiert.',
+            route('admin.experts.show', $expert)
+        );
 
         $message = $logoUpdated
             ? 'Profil und Medien gespeichert.'

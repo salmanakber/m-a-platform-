@@ -276,6 +276,8 @@ class CrawlService
             $coverPath = $this->storeRemoteImage($extracted['image_url']);
         }
 
+        $existingCount = (int) Article::query()->where('expert_id', $expert->id)->count();
+
         $article = Article::query()->create([
             'expert_id' => $expert->id,
             'category_id' => $categoryId,
@@ -290,6 +292,7 @@ class CrawlService
             'content_fingerprint' => $fingerprint,
             'is_crawled' => true,
             'published_at' => null,
+            'is_complimentary' => ($existingCount + 1) <= \App\Support\AddOnQuota::ARTICLE_FREE,
             'seo_title' => $normalized['title'] ?? $extracted['title'],
             'seo_description' => Str::limit(strip_tags($normalized['excerpt'] ?? $extracted['excerpt']), 160),
         ]);

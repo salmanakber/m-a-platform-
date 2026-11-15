@@ -26,17 +26,25 @@ class Article extends Model
         'seo_description',
         'blocked_at',
         'blocked_by',
+        'is_complimentary',
+        'invoice_id',
     ];
 
     protected $casts = [
         'is_crawled' => 'boolean',
         'published_at' => 'datetime',
         'blocked_at' => 'datetime',
+        'is_complimentary' => 'boolean',
     ];
 
     public function expert(): BelongsTo
     {
         return $this->belongsTo(Expert::class);
+    }
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class);
     }
 
     public function category(): BelongsTo

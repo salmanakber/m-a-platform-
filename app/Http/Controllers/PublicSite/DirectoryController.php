@@ -150,6 +150,10 @@ class DirectoryController extends Controller
             }
 
             foreach ($expert->offices as $office) {
+                if (! $office->isBillingActive()) {
+                    continue;
+                }
+
                 $lat = $office->latitude !== null ? (float) $office->latitude : null;
                 $lng = $office->longitude !== null ? (float) $office->longitude : null;
 

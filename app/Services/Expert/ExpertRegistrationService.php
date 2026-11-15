@@ -50,6 +50,8 @@ class ExpertRegistrationService
                 'expert_id' => $expert->id,
                 'is_primary' => $officeData['is_primary'] ?? true,
                 'sort_order' => $officeData['sort_order'] ?? 0,
+                'is_complimentary' => true,
+                'billing_status' => ExpertOffice::BILLING_ACTIVE,
             ]));
 
             $this->notifications->sendExpertRegistrationWelcome($expert);

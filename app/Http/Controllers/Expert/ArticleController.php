@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Expert;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\ArticleCategory;
+use App\Models\InvoiceProduct;
 use App\Services\Article\ArticleAiService;
+use App\Services\Email\NotificationService;
+use App\Services\Invoice\InvoiceService;
+use App\Support\AddOnQuota;
 use App\Support\ArticleStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,19 +21,28 @@ use Illuminate\View\View;
 
 class ArticleController extends Controller
 {
-    public function __construct(private ArticleAiService $articleAi)
-    {
+    public function __construct(
+        private ArticleAiService $articleAi,
+        private InvoiceService $invoices,
+        private NotificationService $notifications
+    ) {
     }
+
     public function index(): View
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
 
         $articles = $expert
-            ? Article::query()->where('expert_id', $expert->id)->with('category')->orderByDesc('created_at')->paginate(15)
+            ? Article::query()->where('expert_id', $expert->id)->with(['category', 'invoice'])->orderByDesc('created_at')->paginate(15)
             : Article::query()->whereRaw('1 = 0')->paginate(15);
+
+        $count = $expert ? (int) Article::query()->where('expert_id', $expert->id)->count() : 0;
 
         return view('expert.articles.index', [
             'articles' => $articles,
+            'articleCount' => $count,
+            'nextArticleCharge' => AddOnQuota::articleChargeForCount($count + 1),
+            'freeArticleSlots' => max(0, AddOnQuota::ARTICLE_FREE - $count),
         ]);
     }
 
@@ -116,6 +129,30 @@ class ArticleController extends Controller
 
         $slug = $this->uniqueSlug($validated['title']);
 
+        $existing = (int) Article::query()->where('expert_id', $expert->id)->count();
+        $nextCount = $existing + 1;
+        $charge = AddOnQuota::articleChargeForCount($nextCount);
+
+        $invoice = null;
+        $isComplimentary = $charge === null;
+        $status = ArticleStatus::PUBLISHED;
+        $publishedAt = now();
+
+        if ($charge !== null) {
+            $product = InvoiceProduct::query()->where('sku', $charge['sku'])->where('is_active', true)->first();
+            if ($product === null) {
+                return back()->withInput()->with('error', 'Preisprodukt für zusätzliche Fachbeiträge fehlt. Bitte Admin kontaktieren.');
+            }
+            $invoice = $this->invoices->createFromProduct($expert, $product, [
+                'service_title' => $product->name,
+                'service_detail' => $charge['label'].' · '.$validated['title'],
+            ]);
+            $this->invoices->notifyCreated($invoice);
+            // Bis zur Zahlung als Entwurf — nicht öffentlich.
+            $status = ArticleStatus::DRAFT;
+            $publishedAt = null;
+        }
+
         $data = [
             'expert_id' => $expert->id,
             'category_id' => $categoryId,
@@ -123,9 +160,11 @@ class ArticleController extends Controller
             'slug' => $slug,
             'excerpt' => $validated['excerpt'] ?? null,
             'body' => $validated['body'] ?? null,
-            'status' => ArticleStatus::PUBLISHED,
-            'published_at' => now(),
+            'status' => $status,
+            'published_at' => $publishedAt,
             'is_crawled' => false,
+            'is_complimentary' => $isComplimentary,
+            'invoice_id' => $invoice?->id,
         ];
 
         if ($request->hasFile('cover_image') && $request->file('cover_image')->isValid()) {
@@ -134,6 +173,22 @@ class ArticleController extends Controller
 
         $article = Article::query()->create($data);
         $this->syncGallery($request, $article);
+
+        $this->notifications->notifyAdminPlatformChange(
+            'Neuer Fachbeitrag',
+            $expert->company_name.' hat «'.$article->title.'» erfasst.',
+            route('admin.experts.show', $expert)
+        );
+
+        if ($invoice) {
+            return redirect()
+                ->route('expert.articles.edit', $article)
+                ->with(
+                    'success',
+                    $charge['label'].' erfasst (CHF '.number_format($charge['price'], 0).'/Mt.). Rechnung '
+                    .$invoice->invoice_number.' — nach Zahlung wird der Beitrag veröffentlicht.'
+                );
+        }
 
         return redirect()
             ->route('expert.articles.edit', $article)
@@ -180,8 +235,62 @@ class ArticleController extends Controller
             $data['cover_image'] = $request->file('cover_image')->store('articles/covers', 'public');
         }
 
+        $expert = $this->requireExpert();
+
+        // Bezahlte, noch offene Beiträge nicht vor Zahlung veröffentlichen.
+        if ($action === 'publish' && $article->invoice_id) {
+            $paid = $article->invoice && $article->invoice->payment_status === \App\Support\InvoicePaymentStatus::PAID;
+            if (! $paid) {
+                return back()->with('error', 'Dieser Fachbeitrag wird nach Zahlung der Rechnung veröffentlicht.');
+            }
+        }
+
+        // Importierte/ältere Entwürfe ab dem 6. Beitrag: Rechnung erzeugen und erst nach Zahlung freigeben.
+        if (
+            $action === 'publish'
+            && $article->status !== ArticleStatus::PUBLISHED
+            && ! $article->invoice_id
+            && ! $article->is_complimentary
+        ) {
+            $rank = (int) Article::query()
+                ->where('expert_id', $expert->id)
+                ->where('id', '<=', $article->id)
+                ->count();
+            $charge = AddOnQuota::articleChargeForCount(max($rank, AddOnQuota::ARTICLE_FREE + 1));
+            if ($charge !== null) {
+                $product = InvoiceProduct::query()->where('sku', $charge['sku'])->where('is_active', true)->first();
+                if ($product === null) {
+                    return back()->with('error', 'Preisprodukt für zusätzliche Fachbeiträge fehlt. Bitte Admin kontaktieren.');
+                }
+                $invoice = $this->invoices->createFromProduct($expert, $product, [
+                    'service_title' => $product->name,
+                    'service_detail' => $charge['label'].' · '.$article->title,
+                ]);
+                $this->invoices->notifyCreated($invoice);
+                $article->update(array_merge($data, [
+                    'status' => ArticleStatus::DRAFT,
+                    'published_at' => null,
+                    'invoice_id' => $invoice->id,
+                    'is_complimentary' => false,
+                ]));
+                $this->syncGallery($request, $article);
+
+                return back()->with(
+                    'success',
+                    $charge['label'].' — Rechnung '.$invoice->invoice_number
+                    .' (CHF '.number_format($charge['price'], 0).'/Mt.). Veröffentlichung nach Zahlung.'
+                );
+            }
+        }
+
         $article->update($data);
         $this->syncGallery($request, $article);
+
+        $this->notifications->notifyAdminPlatformChange(
+            'Fachbeitrag aktualisiert',
+            $expert->company_name.' hat «'.$article->title.'» aktualisiert.',
+            route('admin.experts.show', $expert)
+        );
 
         return back()->with(
             'success',
@@ -192,12 +301,20 @@ class ArticleController extends Controller
     public function destroy(Article $article): RedirectResponse
     {
         $this->authorizeArticle($article);
+        $expert = $this->requireExpert();
+        $title = $article->title;
 
         if ($article->cover_image) {
             Storage::disk('public')->delete($article->cover_image);
         }
 
         $article->delete();
+
+        $this->notifications->notifyAdminPlatformChange(
+            'Fachbeitrag entfernt',
+            $expert->company_name.' hat «'.$title.'» entfernt.',
+            route('admin.experts.show', $expert)
+        );
 
         return redirect()
             ->route('expert.articles.index')
@@ -206,7 +323,7 @@ class ArticleController extends Controller
 
     private function requireExpert()
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
 
         if ($expert === null) {
             abort(403);
@@ -217,11 +334,13 @@ class ArticleController extends Controller
 
     private function authorizeArticle(Article $article): void
     {
-        $expert = Auth::user()?->expert;
+        $expert = Auth::user()?->resolvePortalExpert();
 
         if ($expert === null || (int) $article->expert_id !== (int) $expert->id) {
             abort(403);
         }
+
+        $article->loadMissing('invoice');
     }
 
     /** @return array<string, mixed> */

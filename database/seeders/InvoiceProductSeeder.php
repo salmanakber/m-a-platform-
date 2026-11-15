@@ -46,6 +46,10 @@ class InvoiceProductSeeder extends Seeder
             ['sku' => 'video-pack-10', 'name' => 'Video-Paket bis 10 Videos', 'unit_price' => 50, 'billing_period' => 'monthly', 'sort_order' => 181, 'description' => 'Monatspauschale für bis zu 10 Videos.'],
             ['sku' => 'video-pack-over10', 'name' => 'Video-Paket über 10 Videos', 'unit_price' => 150, 'billing_period' => 'monthly', 'sort_order' => 182, 'description' => 'Monatspauschale für mehr als 10 Videos.'],
             ['sku' => 'video-extra', 'name' => 'Zusätzliches Experten-Video (ersetzt durch Pakete)', 'unit_price' => 45, 'billing_period' => 'monthly', 'sort_order' => 179, 'is_active' => false],
+            // Standorte / Fachbeiträge Add-ons
+            ['sku' => 'office-extra-2', 'name' => '2. Standort', 'unit_price' => 10, 'billing_period' => 'monthly', 'sort_order' => 190, 'description' => 'Zweiter Geschäftsstandort (1. Standort gratis).'],
+            ['sku' => 'office-extra', 'name' => 'Zusätzlicher Standort (ab 3.)', 'unit_price' => 5, 'billing_period' => 'monthly', 'sort_order' => 191, 'description' => 'Jeder weitere Standort ab dem 3. (5 CHF/Mt.).'],
+            ['sku' => 'article-extra', 'name' => 'Zusätzlicher Fachbeitrag (ab 6.)', 'unit_price' => 5, 'billing_period' => 'monthly', 'sort_order' => 192, 'description' => '5 Fachbeiträge gratis; jeder weitere 5 CHF/Mt.'],
             ['sku' => 'custom-service', 'name' => 'Individuelle Leistung', 'unit_price' => 0, 'billing_period' => 'one_time', 'sort_order' => 200, 'description' => 'Freier Betrag / Beschreibung durch Admin.'],
         ];
 

@@ -16,7 +16,7 @@
         <div class="xp-hero__copy">
             <p class="xp-hero__kicker">Inhalte</p>
             <h1>Neuer Artikel</h1>
-            <p>Schreiben Sie selbst oder lassen Sie einen Entwurf erzeugen — im Editor verfeinern und veröffentlichen.</p>
+            <p>Bis 5 Fachbeiträge gratis · ab dem 6. je 5 CHF/Mt. (Rechnung bei Überschreitung; Veröffentlichung nach Zahlung).</p>
         </div>
     </header>
 

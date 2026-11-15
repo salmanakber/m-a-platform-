@@ -2,11 +2,14 @@
 
 namespace App\Services\Invoice;
 
+use App\Models\Article;
 use App\Models\Expert;
+use App\Models\ExpertOffice;
 use App\Models\ExpertVideo;
 use App\Models\Invoice;
 use App\Models\InvoiceProduct;
 use App\Models\Promotion;
+use App\Support\ArticleStatus;
 use App\Services\Email\NotificationService;
 use App\Services\Settings\SettingsService;
 use App\Support\InvoicePaymentStatus;
@@ -266,6 +269,8 @@ class InvoiceService
     public function notifyPaid(Invoice $invoice): bool
     {
         $this->activateVideosForInvoice($invoice);
+        $this->activateOfficesForInvoice($invoice);
+        $this->activateArticlesForInvoice($invoice);
 
         try {
             $this->notifications->sendInvoicePaid($invoice->fresh(['expert', 'promotion.canton', 'linkedPromotion.canton']));
@@ -285,6 +290,25 @@ class InvoiceService
             ->where('invoice_id', $invoice->id)
             ->where('status', ExpertVideo::STATUS_PENDING)
             ->update(['status' => ExpertVideo::STATUS_ACTIVE]);
+    }
+
+    public function activateOfficesForInvoice(Invoice $invoice): int
+    {
+        return ExpertOffice::query()
+            ->where('invoice_id', $invoice->id)
+            ->where('billing_status', ExpertOffice::BILLING_PENDING)
+            ->update(['billing_status' => ExpertOffice::BILLING_ACTIVE]);
+    }
+
+    public function activateArticlesForInvoice(Invoice $invoice): int
+    {
+        return Article::query()
+            ->where('invoice_id', $invoice->id)
+            ->where('status', ArticleStatus::DRAFT)
+            ->update([
+                'status' => ArticleStatus::PUBLISHED,
+                'published_at' => now(),
+            ]);
     }
 
     public function nextInvoiceNumber(): string

@@ -19,7 +19,7 @@
                 @if ($isInterim)
                     Hinterlegen Sie Ihren Wohnort bzw. Ihre Adresse — daraus werden Kartenmarker (Lat/Lng) für das öffentliche Verzeichnis gesetzt.
                 @else
-                    Hinterlegen Sie Ihre Geschäftsadresse — daraus werden Kartenmarker (Lat/Lng) für das öffentliche Verzeichnis gesetzt.
+                    1. Standort gratis · 2. Standort 10 CHF/Mt. · ab 3. Standort je 5 CHF/Mt. Bestehende Standorte bleiben aktiv; nur neue Zusatzstandorte werden verrechnet.
                 @endif
             </p>
         </div>
@@ -31,7 +31,14 @@
     <div class="xp-action-strip">
         <div>
             <strong>Wichtig für die Karte</strong>
-            <p>Ohne Adresse und Kanton erscheint Ihr Profil nicht korrekt auf der Karte. Speichern mit «Koordinaten berechnen» aktiviert.</p>
+            <p>Ohne Adresse und Kanton erscheint Ihr Profil nicht korrekt auf der Karte. Speichern mit «Koordinaten berechnen» aktiviert.
+                @if (! $isInterim && $nextOfficeCharge)
+                    Nächster Standort: <strong>{{ $nextOfficeCharge['label'] }}</strong>
+                    ({{ number_format($nextOfficeCharge['price'], 0) }} CHF/Mt.) — Rechnung bei Speichern, Karte nach Zahlung.
+                @elseif (! $isInterim)
+                    Nächster Standort: <strong>gratis</strong> (im Kontingent).
+                @endif
+            </p>
         </div>
     </div>
 
@@ -41,13 +48,22 @@
                 <section class="xp-panel">
                     <div class="xp-panel__head">
                         <div>
-                            <h2>{{ $office->label ?: 'Standort' }}@if($office->is_primary) <span class="pill pill--success">Hauptstandort</span>@endif</h2>
+                            <h2>
+                                {{ $office->label ?: 'Standort' }}
+                                @if($office->is_primary) <span class="pill pill--success">Hauptstandort</span>@endif
+                                @if($office->is_complimentary) <span class="pill pill--success">1. frei</span>
+                                @elseif(($office->billing_status ?? '') === 'pending_payment') <span class="pill pill--warning">Zahlung ausstehend</span>
+                                @elseif($office->invoice_id) <span class="pill pill--muted">bezahlt</span>
+                                @endif
+                            </h2>
                             <p>
                                 {{ $office->address_line }} · {{ $office->postal_code }} {{ $office->city }}
                                 @if ($office->canton) · {{ $office->canton->code }} @endif
                             </p>
                             <p class="xp-muted" style="margin:0.35rem 0 0;">
-                                @if ($office->latitude && $office->longitude)
+                                @if (($office->billing_status ?? '') === 'pending_payment')
+                                    Noch nicht öffentlich auf der Karte — nach Zahlung der Rechnung sichtbar.
+                                @elseif ($office->latitude && $office->longitude)
                                     Karte: {{ number_format((float) $office->latitude, 5, '.', '') }}, {{ number_format((float) $office->longitude, 5, '.', '') }}
                                 @else
                                     Noch keine Koordinaten — bitte Adresse speichern und Geocoding aktivieren.
@@ -86,7 +102,12 @@
         <div class="xp-panel__head">
             <div>
                 <h2>{{ $offices->isEmpty() ? 'Hauptsitz erfassen' : 'Weiteren Standort hinzufügen' }}</h2>
-                <p>Adresse tippen und Vorschlag wählen — PLZ, Ort, Kanton und Karte werden übernommen.</p>
+                <p>
+                    Adresse tippen und Vorschlag wählen — PLZ, Ort, Kanton und Karte werden übernommen.
+                    @if (! $isInterim && $nextOfficeCharge)
+                        · Kosten: {{ number_format($nextOfficeCharge['price'], 0) }} CHF/Mt. ({{ $nextOfficeCharge['label'] }})
+                    @endif
+                </p>
             </div>
         </div>
         <form method="post" action="{{ route('expert.offices.store') }}" style="padding:0 1.25rem 1.25rem;">

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Expert;
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\LeadStatusHistory;
+use App\Services\Email\NotificationService;
 use App\Support\LeadStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,10 @@ use Illuminate\View\View;
 
 class LeadController extends Controller
 {
+    public function __construct(private NotificationService $notifications)
+    {
+    }
+
     public function index(): View
     {
         $expert = Auth::user()?->resolvePortalExpert();
@@ -67,6 +72,12 @@ class LeadController extends Controller
                 'from_status' => $from,
                 'to_status' => $to,
             ]);
+
+            $this->notifications->notifyAdminPlatformChange(
+                'Anfrage-Status geändert',
+                $expert->company_name.' hat die Anfrage von '.$lead->owner_name.' auf «'.$to.'» gesetzt.',
+                route('admin.leads.show', $lead)
+            );
         }
 
         return back()->with('success', 'Status aktualisiert.');
