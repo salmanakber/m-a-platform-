@@ -14,7 +14,7 @@
     <header class="xp-hero xp-hero--compact">
         <div class="xp-hero__copy">
             <p class="xp-hero__kicker">Profil</p>
-            <h1>{{ $isInterim ? 'Wohnort &amp; Adresse' : 'Standorte &amp; Adresse' }}</h1>
+            <h1>{{ $isInterim ? 'Wohnort & Adresse' : 'Standorte & Adresse' }}</h1>
             <p>
                 @if ($isInterim)
                     Hinterlegen Sie Ihren Wohnort bzw. Ihre Adresse — daraus werden Kartenmarker (Lat/Lng) für das öffentliche Verzeichnis gesetzt.

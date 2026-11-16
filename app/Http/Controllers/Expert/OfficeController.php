@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Expert;
 use App\Http\Controllers\Controller;
 use App\Models\Canton;
 use App\Models\ExpertOffice;
-use App\Models\InvoiceProduct;
 use App\Services\Email\NotificationService;
 use App\Services\Invoice\InvoiceService;
 use App\Services\Maps\GeocodingService;
@@ -79,10 +78,7 @@ class OfficeController extends Controller
         $isComplimentary = $charge === null;
 
         if ($charge !== null) {
-            $product = InvoiceProduct::query()->where('sku', $charge['sku'])->where('is_active', true)->first();
-            if ($product === null) {
-                return back()->withInput()->with('error', 'Preisprodukt für zusätzliche Standorte fehlt. Bitte Admin kontaktieren.');
-            }
+            $product = AddOnQuota::ensureProduct($charge['sku']);
             $invoice = $this->invoices->createFromProduct($expert, $product, [
                 'service_title' => $product->name,
                 'service_detail' => $charge['label'].' · '.$validated['city'].' '.$validated['postal_code'],

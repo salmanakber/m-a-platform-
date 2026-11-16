@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Expert;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\ArticleCategory;
-use App\Models\InvoiceProduct;
 use App\Services\Article\ArticleAiService;
 use App\Services\Email\NotificationService;
 use App\Services\Invoice\InvoiceService;
@@ -139,10 +138,7 @@ class ArticleController extends Controller
         $publishedAt = now();
 
         if ($charge !== null) {
-            $product = InvoiceProduct::query()->where('sku', $charge['sku'])->where('is_active', true)->first();
-            if ($product === null) {
-                return back()->withInput()->with('error', 'Preisprodukt für zusätzliche Fachbeiträge fehlt. Bitte Admin kontaktieren.');
-            }
+            $product = AddOnQuota::ensureProduct($charge['sku']);
             $invoice = $this->invoices->createFromProduct($expert, $product, [
                 'service_title' => $product->name,
                 'service_detail' => $charge['label'].' · '.$validated['title'],
@@ -258,10 +254,7 @@ class ArticleController extends Controller
                 ->count();
             $charge = AddOnQuota::articleChargeForCount(max($rank, AddOnQuota::ARTICLE_FREE + 1));
             if ($charge !== null) {
-                $product = InvoiceProduct::query()->where('sku', $charge['sku'])->where('is_active', true)->first();
-                if ($product === null) {
-                    return back()->with('error', 'Preisprodukt für zusätzliche Fachbeiträge fehlt. Bitte Admin kontaktieren.');
-                }
+                $product = AddOnQuota::ensureProduct($charge['sku']);
                 $invoice = $this->invoices->createFromProduct($expert, $product, [
                     'service_title' => $product->name,
                     'service_detail' => $charge['label'].' · '.$article->title,

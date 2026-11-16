@@ -29,7 +29,9 @@
             <a href="{{ route('expert.offices.index') }}" class="{{ request()->routeIs('expert.offices.*') ? 'is-active' : '' }}">
                 {{ $isInterim ? 'Wohnort / Adresse' : 'Standorte' }}
             </a>
-            <a href="{{ route('expert.cv.index') }}" class="{{ request()->routeIs('expert.cv.*') ? 'is-active' : '' }}">Lebenslauf / CV</a>
+            @if ($isInterim)
+                <a href="{{ route('expert.cv.index') }}" class="{{ request()->routeIs('expert.cv.*') ? 'is-active' : '' }}">Lebenslauf / CV</a>
+            @endif
             <a href="{{ route('expert.videos.index') }}" class="{{ request()->routeIs('expert.videos.*') ? 'is-active' : '' }}">Videos</a>
             @unless ($isInterim)
                 <a href="{{ route('expert.crawl.index') }}" class="{{ request()->routeIs('expert.crawl.*') ? 'is-active' : '' }}">Website-Import</a>

@@ -107,12 +107,17 @@ class NotificationService
 
     /**
      * Admin alert when experts or interested parties change something on the platform.
+     * Skipped when the acting user is an admin (no self-notification for admin edits).
      */
     public function notifyAdminPlatformChange(string $headline, string $message, ?string $ctaUrl = null): void
     {
-        $adminEmail = $this->settings->get(SettingKey::ADMIN_NOTIFICATION_EMAIL);
+        $actor = \Illuminate\Support\Facades\Auth::user();
+        if ($actor && method_exists($actor, 'isAdmin') && $actor->isAdmin()) {
+            return;
+        }
 
-        if ($adminEmail === null || $adminEmail === '') {
+        $adminEmail = $this->resolveAdminNotificationEmail();
+        if ($adminEmail === null) {
             return;
         }
 
@@ -132,6 +137,30 @@ class NotificationService
                 'ctaLabel' => 'Zum Admin',
             ])
         );
+    }
+
+    private function resolveAdminNotificationEmail(): ?string
+    {
+        $configured = trim((string) ($this->settings->get(SettingKey::ADMIN_NOTIFICATION_EMAIL) ?? ''));
+        if ($configured !== '' && filter_var($configured, FILTER_VALIDATE_EMAIL)) {
+            return $configured;
+        }
+
+        $footer = trim((string) ($this->settings->get(SettingKey::FOOTER_CONTACT_EMAIL) ?? ''));
+        if ($footer !== '' && filter_var($footer, FILTER_VALIDATE_EMAIL)) {
+            return $footer;
+        }
+
+        $adminUserEmail = \App\Models\User::query()
+            ->where('role', \App\Support\Role::ADMIN)
+            ->orderBy('id')
+            ->value('email');
+
+        $adminUserEmail = trim((string) ($adminUserEmail ?? ''));
+
+        return ($adminUserEmail !== '' && filter_var($adminUserEmail, FILTER_VALIDATE_EMAIL))
+            ? $adminUserEmail
+            : null;
     }
 
     public function sendPasswordReset(\App\Models\User $user, string $resetUrl): void

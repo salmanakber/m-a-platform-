@@ -28,8 +28,7 @@ class CvController extends Controller
 
     public function index(Request $request): View
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null, 403);
+        $expert = $this->requireAdInterimExpert();
 
         $boot = $this->studioBoot($expert, $expert->cvs()->latest()->get());
         $boot['expert']['profile_edit_url'] = route('expert.profile.edit');
@@ -56,16 +55,15 @@ class CvController extends Controller
 
     public function show(ExpertCv $cv): JsonResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null || (int) $cv->expert_id !== (int) $expert->id, 403);
+        $expert = $this->requireAdInterimExpert();
+        abort_if((int) $cv->expert_id !== (int) $expert->id, 403);
 
         return $this->jsonCv($cv);
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null, 403);
+        $expert = $this->requireAdInterimExpert();
 
         $payload = $this->parsePayload($request, $expert);
         unset($payload['_notes']);
@@ -93,8 +91,7 @@ class CvController extends Controller
 
     public function suggestTemplate(Request $request): JsonResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null, 403);
+        $expert = $this->requireAdInterimExpert();
 
         $payload = $request->input('payload', []);
         if (! is_array($payload)) {
@@ -116,8 +113,7 @@ class CvController extends Controller
 
     public function inventDesign(Request $request): JsonResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null, 403);
+        $expert = $this->requireAdInterimExpert();
 
         $payload = $request->input('payload', []);
         if (! is_array($payload)) {
@@ -142,8 +138,7 @@ class CvController extends Controller
 
     public function livePreview(Request $request): Response
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null, 403);
+        $expert = $this->requireAdInterimExpert();
 
         $payload = $this->parsePayload($request, $expert);
         unset($payload['_notes']);
@@ -155,16 +150,16 @@ class CvController extends Controller
 
     public function edit(ExpertCv $cv): RedirectResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null || (int) $cv->expert_id !== (int) $expert->id, 403);
+        $expert = $this->requireAdInterimExpert();
+        abort_if((int) $cv->expert_id !== (int) $expert->id, 403);
 
         return redirect()->route('expert.cv.index', ['cv' => $cv->id]);
     }
 
     public function update(Request $request, ExpertCv $cv): JsonResponse|RedirectResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null || (int) $cv->expert_id !== (int) $expert->id, 403);
+        $expert = $this->requireAdInterimExpert();
+        abort_if((int) $cv->expert_id !== (int) $expert->id, 403);
 
         $payload = $this->parsePayload($request, $expert);
         unset($payload['_notes']);
@@ -179,8 +174,8 @@ class CvController extends Controller
 
     public function generateAi(Request $request, ExpertCv $cv): JsonResponse|RedirectResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null || (int) $cv->expert_id !== (int) $expert->id, 403);
+        $expert = $this->requireAdInterimExpert();
+        abort_if((int) $cv->expert_id !== (int) $expert->id, 403);
 
         $validated = $request->validate([
             'mode' => ['nullable', 'in:full,field'],
@@ -248,16 +243,16 @@ class CvController extends Controller
 
     public function preview(Request $request, ExpertCv $cv): Response
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null || (int) $cv->expert_id !== (int) $expert->id, 403);
+        $expert = $this->requireAdInterimExpert();
+        abort_if((int) $cv->expert_id !== (int) $expert->id, 403);
 
         return response($this->cvs->renderHtml($cv))->header('Content-Type', 'text/html; charset=UTF-8');
     }
 
     public function pdf(ExpertCv $cv)
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null || (int) $cv->expert_id !== (int) $expert->id, 403);
+        $expert = $this->requireAdInterimExpert();
+        abort_if((int) $cv->expert_id !== (int) $expert->id, 403);
 
         // Prefer Dompdf binary download when the package is available locally.
         if ($this->cvs->canGeneratePdf()) {
@@ -282,8 +277,8 @@ class CvController extends Controller
 
     public function finalize(ExpertCv $cv): JsonResponse|RedirectResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null || (int) $cv->expert_id !== (int) $expert->id, 403);
+        $expert = $this->requireAdInterimExpert();
+        abort_if((int) $cv->expert_id !== (int) $expert->id, 403);
 
         $cv = $this->cvs->finalize($cv);
 
@@ -296,8 +291,8 @@ class CvController extends Controller
 
     public function destroy(ExpertCv $cv): JsonResponse|RedirectResponse
     {
-        $expert = Auth::user()?->resolvePortalExpert();
-        abort_if($expert === null || (int) $cv->expert_id !== (int) $expert->id, 403);
+        $expert = $this->requireAdInterimExpert();
+        abort_if((int) $cv->expert_id !== (int) $expert->id, 403);
         $cv->delete();
 
         if (request()->expectsJson() || request()->ajax()) {
@@ -305,5 +300,14 @@ class CvController extends Controller
         }
 
         return redirect()->route('expert.cv.index')->with('success', 'CV gelöscht.');
+    }
+
+    private function requireAdInterimExpert()
+    {
+        $expert = Auth::user()?->resolvePortalExpert();
+        abort_if($expert === null, 403);
+        abort_unless($expert->isAdInterim(), 403);
+
+        return $expert;
     }
 }
