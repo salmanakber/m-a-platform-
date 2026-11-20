@@ -96,6 +96,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/experten', [AdminExpertController::class, 'index'])->name('experts.index');
+    Route::get('/experten/export', [AdminExpertController::class, 'export'])->name('experts.export');
     Route::get('/experten/neu', [AdminExpertController::class, 'create'])->name('experts.create');
     Route::post('/experten', [AdminExpertController::class, 'store'])->name('experts.store');
     Route::post('/experten/bulk', [AdminExpertController::class, 'bulk'])->name('experts.bulk');

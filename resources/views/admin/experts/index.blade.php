@@ -33,6 +33,7 @@
         </div>
         <div class="admin-page-hero__actions">
             <a class="btn btn--small" href="{{ route('admin.experts.create') }}">Manuell anlegen</a>
+            <a class="btn btn--ghost btn--small" href="{{ route('admin.experts.export', request()->query()) }}">CRM-Export (CSV)</a>
             <a class="btn btn--ghost btn--small" href="{{ route('admin.import.index') }}">Import</a>
             <a class="btn btn--ghost btn--small" href="{{ route('admin.experts.index', ['status' => 'pending']) }}">Nur ausstehend</a>
         </div>

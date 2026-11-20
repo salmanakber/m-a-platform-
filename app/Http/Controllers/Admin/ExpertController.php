@@ -16,6 +16,7 @@ use App\Support\ProfessionalGroup;
 use App\Support\Role;
 use App\Support\SettingKey;
 use App\Support\UrlNormalizer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class ExpertController extends Controller
@@ -39,28 +41,9 @@ class ExpertController extends Controller
 
     public function index(Request $request): View
     {
-        $status = $request->query('status');
-        $q = trim((string) $request->query('q', ''));
-        $cantonId = $request->query('canton_id');
-        $group = trim((string) $request->query('gruppe', ''));
-        if ($group !== '' && ! in_array($group, ProfessionalGroup::all(), true)) {
-            $group = '';
-        }
+        [$status, $q, $cantonId, $group] = $this->parseListFilters($request);
 
-        $experts = Expert::query()
-            ->when($status !== null && $status !== '', fn ($query) => $query->where('status', $status))
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($inner) use ($q) {
-                    $inner->where('company_name', 'like', '%'.$q.'%')
-                        ->orWhere('email', 'like', '%'.$q.'%')
-                        ->orWhere('contact_person_name', 'like', '%'.$q.'%')
-                        ->orWhere('contact_person_last_name', 'like', '%'.$q.'%');
-                });
-            })
-            ->when($cantonId, function ($query) use ($cantonId) {
-                $query->whereHas('offices', fn ($o) => $o->where('canton_id', $cantonId));
-            })
-            ->when($group !== '', fn ($query) => $query->where('professional_group', $group))
+        $experts = $this->filteredExpertsQuery($status, $q, $cantonId, $group)
             ->with(['user', 'offices.canton'])
             ->withCount('leads')
             ->orderByDesc('created_at')
@@ -76,6 +59,114 @@ class ExpertController extends Controller
             'cantons' => Canton::query()->orderBy('name_de')->get(),
             'professionalGroups' => ProfessionalGroup::labels(),
             'statuses' => ExpertStatus::all(),
+        ]);
+    }
+
+    /**
+     * CRM export of expert master data (respects current list filters).
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        [$status, $q, $cantonId, $group] = $this->parseListFilters($request);
+
+        $filename = 'experten-crm-'.now()->format('Y-m-d-His').'.csv';
+
+        return response()->streamDownload(function () use ($status, $q, $cantonId, $group) {
+            $out = fopen('php://output', 'w');
+            // UTF-8 BOM so Excel opens umlauts correctly.
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'ID',
+                'Firma / Name',
+                'Anzeige name',
+                'Status',
+                'Öffentlich',
+                'Fachgruppe',
+                'Vorname',
+                'Nachname',
+                'E-Mail',
+                'Telefon',
+                'Website',
+                'Kaufen',
+                'Verkaufen',
+                'Hauptstandort Adresse',
+                'PLZ',
+                'Ort',
+                'Kanton',
+                'Weitere Standorte',
+                'Rechnungsname',
+                'Rechnungs-E-Mail',
+                'Rechnungsadresse',
+                'Import-Quelle',
+                'Anfragen',
+                'Profil-URL',
+                'Erstellt am',
+                'Aktualisiert am',
+            ], ';');
+
+            $this->filteredExpertsQuery($status, $q, $cantonId, $group)
+                ->with(['offices.canton'])
+                ->withCount('leads')
+                ->orderBy('company_name')
+                ->orderBy('id')
+                ->chunk(200, function ($experts) use ($out) {
+                    foreach ($experts as $expert) {
+                        $primary = $expert->offices->firstWhere('is_primary', true)
+                            ?? $expert->offices->sortBy('sort_order')->first();
+                        $extraOffices = $expert->offices
+                            ->reject(fn ($o) => $primary && (int) $o->id === (int) $primary->id)
+                            ->map(function ($o) {
+                                $parts = array_filter([
+                                    $o->address_line,
+                                    trim(($o->postal_code ?? '').' '.($o->city ?? '')),
+                                    $o->canton->code ?? null,
+                                ]);
+
+                                return implode(', ', $parts);
+                            })
+                            ->filter()
+                            ->implode(' | ');
+
+                        $billingAddress = trim(implode(', ', array_filter([
+                            $expert->billing_address_line,
+                            trim(($expert->billing_postal_code ?? '').' '.($expert->billing_city ?? '')),
+                        ])));
+
+                        fputcsv($out, [
+                            $expert->id,
+                            $expert->company_name,
+                            $expert->publicDisplayName(),
+                            $expert->status,
+                            $expert->is_public ? 'ja' : 'nein',
+                            ProfessionalGroup::label((string) ($expert->professional_group ?? '')),
+                            $expert->contact_person_name,
+                            $expert->contact_person_last_name,
+                            $expert->email,
+                            $expert->phone,
+                            $expert->website,
+                            $expert->offers_buy ? 'ja' : 'nein',
+                            $expert->offers_sell ? 'ja' : 'nein',
+                            $primary?->address_line,
+                            $primary?->postal_code,
+                            $primary?->city,
+                            $primary?->canton?->code,
+                            $extraOffices,
+                            $expert->billing_name,
+                            $expert->billing_email,
+                            $billingAddress,
+                            $expert->imported_from,
+                            (int) $expert->leads_count,
+                            $expert->slug ? url('/experten/'.$expert->slug) : '',
+                            optional($expert->created_at)?->format('Y-m-d H:i'),
+                            optional($expert->updated_at)?->format('Y-m-d H:i'),
+                        ], ';');
+                    }
+                });
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 
@@ -559,5 +650,39 @@ class ExpertController extends Controller
         ];
 
         return back()->with('success', $count.' Experte(n) '.$labels[$action].'.');
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: mixed, 3: string}
+     */
+    private function parseListFilters(Request $request): array
+    {
+        $status = (string) $request->query('status', '');
+        $q = trim((string) $request->query('q', ''));
+        $cantonId = $request->query('canton_id');
+        $group = trim((string) $request->query('gruppe', ''));
+        if ($group !== '' && ! in_array($group, ProfessionalGroup::all(), true)) {
+            $group = '';
+        }
+
+        return [$status, $q, $cantonId, $group];
+    }
+
+    private function filteredExpertsQuery(string $status, string $q, mixed $cantonId, string $group): Builder
+    {
+        return Expert::query()
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($inner) use ($q) {
+                    $inner->where('company_name', 'like', '%'.$q.'%')
+                        ->orWhere('email', 'like', '%'.$q.'%')
+                        ->orWhere('contact_person_name', 'like', '%'.$q.'%')
+                        ->orWhere('contact_person_last_name', 'like', '%'.$q.'%');
+                });
+            })
+            ->when($cantonId, function ($query) use ($cantonId) {
+                $query->whereHas('offices', fn ($o) => $o->where('canton_id', $cantonId));
+            })
+            ->when($group !== '', fn ($query) => $query->where('professional_group', $group));
     }
 }
