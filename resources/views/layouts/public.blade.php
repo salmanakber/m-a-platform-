@@ -109,6 +109,10 @@
         <div class="container site-footer__bottom">
             <span>© {{ date('Y') }} nachfolge-experten.ch</span>
             <span>Schweiz · M&A · Nachfolge</span>
+            <a class="site-footer__credit" href="https://hindaralabs.com/" target="_blank" rel="noopener">
+                <img src="{{ asset('hindara-labs/logo.png') }}" alt="Hindara Labs" width="28" height="24">
+                <span>Hindara Labs</span>
+            </a>
         </div>
     </footer>
 

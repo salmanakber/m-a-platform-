@@ -1320,6 +1320,33 @@ a:hover {
     font-weight: 500;
     letter-spacing: 0.02em;
     color: rgba(248, 250, 248, 0.42);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.site-footer a.site-footer__credit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    color: rgba(248, 250, 248, 0.62);
+    text-decoration: none;
+    font-size: 0.78rem;
+}
+
+.site-footer a.site-footer__credit:hover {
+    color: #fff;
+}
+
+.site-footer__credit img {
+    width: 28px;
+    height: 24px;
+    object-fit: contain;
+    display: block;
+    mix-blend-mode: lighten;
 }
 
 .pagination-wrap {

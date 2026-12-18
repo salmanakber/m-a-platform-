@@ -176,7 +176,7 @@ class RegistrationController extends Controller
                 'offers_buy' => true,
             ],
             [
-                'address_line' => $validated['address_line'] ?: $validated['city'],
+                'address_line' => (($validated['address_line'] ?? '') !== '' ? $validated['address_line'] : $validated['city']),
                 'postal_code' => $validated['postal_code'],
                 'city' => $validated['city'],
                 'canton_id' => $validated['canton_id'],

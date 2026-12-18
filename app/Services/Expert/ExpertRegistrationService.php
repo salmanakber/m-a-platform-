@@ -9,6 +9,7 @@ use App\Services\Email\NotificationService;
 use App\Support\ExpertStatus;
 use App\Support\ProfessionalGroup;
 use App\Support\Role;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -36,15 +37,7 @@ class ExpertRegistrationService
             ]);
 
             $slugBase = Str::slug($expertData['company_name'] ?? ($userData['name'] ?? 'profil'));
-            $slug = $this->uniqueSlug($slugBase);
-
-            $expert = Expert::query()->create(array_merge($expertData, [
-                'user_id' => $user->id,
-                'slug' => $slug,
-                'email' => $expertData['email'] ?? $user->email,
-                'status' => ExpertStatus::PENDING,
-                'is_public' => false,
-            ]));
+            $expert = $this->createExpertWithUniqueSlug($user, $expertData, $slugBase);
 
             ExpertOffice::query()->create(array_merge($officeData, [
                 'expert_id' => $expert->id,
@@ -89,13 +82,49 @@ class ExpertRegistrationService
         );
     }
 
+    /**
+     * @param  array<string, mixed>  $expertData
+     */
+    private function createExpertWithUniqueSlug(User $user, array $expertData, string $slugBase): Expert
+    {
+        $slug = $this->uniqueSlug($slugBase);
+
+        for ($attempt = 0; $attempt < 8; $attempt++) {
+            try {
+                return Expert::query()->create(array_merge($expertData, [
+                    'user_id' => $user->id,
+                    'slug' => $slug,
+                    'email' => $expertData['email'] ?? $user->email,
+                    'status' => ExpertStatus::PENDING,
+                    'is_public' => false,
+                ]));
+            } catch (QueryException $e) {
+                if (! $this->isDuplicateSlug($e) || $attempt === 7) {
+                    throw $e;
+                }
+                $slug = $this->uniqueSlug($slugBase.'-'.($attempt + 1));
+            }
+        }
+
+        throw new \RuntimeException('Profil-URL konnte nicht vergeben werden.');
+    }
+
+    private function isDuplicateSlug(QueryException $e): bool
+    {
+        $message = $e->getMessage();
+
+        return str_contains($message, 'experts_slug')
+            || (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062 && str_contains($message, 'slug'));
+    }
+
     private function uniqueSlug(string $base): string
     {
         $slug = $base !== '' ? $base : Str::random(8);
         $original = $slug;
         $counter = 1;
 
-        while (Expert::query()->where('slug', $slug)->exists()) {
+        // Unique index includes soft-deleted rows — ignore-deleted checks would still collide.
+        while (Expert::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $original.'-'.$counter;
             $counter++;
         }

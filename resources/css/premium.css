@@ -8251,10 +8251,17 @@ body.is-public-redesign .site-footer__grid {
 body.is-public-redesign .site-footer__bottom {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 1rem;
     flex-wrap: wrap;
     color: rgba(245,241,234,0.45);
     border-top: 1px solid rgba(255,255,255,0.08);
+}
+body.is-public-redesign .site-footer a.site-footer__credit {
+    color: rgba(245,241,234,0.72);
+}
+body.is-public-redesign .site-footer a.site-footer__credit:hover {
+    color: var(--nh-gold-2);
 }
 body.is-public-redesign .nav-toggle { color: #f5f1ea; }
 body.is-public-redesign .site-nav .btn--ghost,
