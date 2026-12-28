@@ -384,9 +384,12 @@ class HomeController extends Controller
             'deals' => $expert->public_deals_count ?: null,
             'city' => $office ? $office->city : null,
             'canton_code' => ($office && $office->canton) ? $office->canton->code : null,
-            'place_line' => $office
-                ? trim($office->city.($office->canton ? ' · Kanton '.$office->canton->code : ''))
-                : 'Schweiz',
+            'canton_name' => ($office && $office->canton) ? ($office->canton->name_de ?: $office->canton->code) : null,
+            'place_line' => $expert->isAdInterim()
+                ? (($office && $office->canton) ? ($office->canton->name_de ?: $office->canton->code) : 'Schweiz')
+                : ($office
+                    ? trim($office->city.($office->canton ? ' · Kanton '.$office->canton->code : ''))
+                    : 'Schweiz'),
             'logo' => $expert->logo_path ? asset('storage/'.$expert->logo_path) : null,
         ];
     }

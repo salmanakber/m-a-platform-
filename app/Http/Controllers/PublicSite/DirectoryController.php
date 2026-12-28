@@ -143,12 +143,6 @@ class DirectoryController extends Controller
         $markers = [];
 
         foreach ($experts as $expert) {
-            // Marktplätze + Ad Interim: list/cards only — never as map needles.
-            $group = $expert->professional_group ?: '';
-            if ($group === ProfessionalGroup::MARKTPLATZ || $group === ProfessionalGroup::AD_INTERIM) {
-                continue;
-            }
-
             foreach ($expert->offices as $office) {
                 if (! $office->isBillingActive()) {
                     continue;
@@ -178,8 +172,10 @@ class DirectoryController extends Controller
                     'initial' => mb_strtoupper(mb_substr($expert->publicDisplayName(), 0, 1)),
                     'logo' => $expert->logo_path ? asset('storage/'.$expert->logo_path) : null,
                     'logo_position' => $expert->logo_position ?: 'left',
-                    'city' => trim(($office->postal_code ?? '').' '.($office->city ?? '')),
-                    'address' => trim((string) ($office->address_line ?? '')),
+                    'city' => $expert->isAdInterim()
+                        ? (string) ($office->canton->name_de ?? $office->canton->code ?? '')
+                        : trim(($office->postal_code ?? '').' '.($office->city ?? '')),
+                    'address' => $expert->isAdInterim() ? '' : trim((string) ($office->address_line ?? '')),
                     'canton' => $office->canton->code ?? '',
                     'group' => $groupKey,
                     'group_label' => ProfessionalGroup::label($groupKey),

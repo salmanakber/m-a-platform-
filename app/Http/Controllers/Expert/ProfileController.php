@@ -130,13 +130,13 @@ class ProfileController extends Controller
                 ->with('error', 'Logo-Upload fehlgeschlagen. Bitte eine gültige Bilddatei (JPG, PNG, WebP, max. 4 MB) wählen.');
         }
 
-        if ($isInterim && $request->hasFile('cv_file') && $request->file('cv_file')->isValid()) {
+        if ($request->hasFile('cv_file') && $request->file('cv_file')->isValid()) {
             if ($expert->cv_path) {
                 Storage::disk('public')->delete($expert->cv_path);
             }
             Storage::disk('public')->makeDirectory('experts/cv');
             $data['cv_path'] = $request->file('cv_file')->store('experts/cv', 'public');
-        } elseif ($isInterim && $request->hasFile('cv_file')) {
+        } elseif ($request->hasFile('cv_file')) {
             return back()
                 ->withInput()
                 ->with('error', 'CV-Upload fehlgeschlagen. Bitte eine PDF-Datei (max. 8 MB) wählen.');

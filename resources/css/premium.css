@@ -8067,6 +8067,8 @@ body.is-public-redesign .site-nav .nav-drop__menu a:hover {
     top: 0.85rem;
     right: 0.9rem;
     align-self: flex-end;
+    max-width: 58%;
+    text-align: right;
     font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em;
     color: #7a8490; text-transform: uppercase;
 }

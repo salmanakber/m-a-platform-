@@ -37,29 +37,29 @@
         <div class="card"><strong>Nachricht</strong><p style="margin:0.5rem 0 0;">{{ $lead->message }}</p></div>
     @endif
 
-    @if ($isInterim)
-        <div class="xp-action-strip" style="margin:1rem 0;">
-            <div>
-                <strong>Kurz-CV an Interessenten</strong>
-                <p>
-                    @if ($cvUrl)
-                        Öffentliches Profil zeigt nur den Überblick — hier können Sie die Kurzfassung mitsenden.
-                    @else
-                        Noch kein Kurz-CV hinterlegt. Laden Sie eine PDF unter Profil hoch oder erzeugen Sie eine im CV-Studio.
-                    @endif
-                </p>
-            </div>
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <div class="xp-action-strip" style="margin:1rem 0;">
+        <div>
+            <strong>{{ $isInterim ? 'Kurz-CV an Interessenten' : 'CV / Unterlagen an Interessenten' }}</strong>
+            <p>
                 @if ($cvUrl)
-                    <a class="btn btn--small" href="{{ $cvUrl }}" target="_blank" rel="noopener">Kurz-CV öffnen</a>
-                    <a class="btn btn--ghost btn--small" href="{{ $mailto }}">Antwort + CV-Link</a>
+                    Laden Sie Ihr CV als PDF hoch und senden Sie den Link in der Antwort-E-Mail mit.
                 @else
-                    <a class="btn btn--small" href="{{ route('expert.profile.edit') }}">Kurz-CV hochladen</a>
+                    Noch kein CV hinterlegt. Laden Sie eine PDF unter {{ $isInterim ? 'Profil' : 'Unternehmen' }} hoch — danach können Sie sie mit der Antwort mitsenden.
+                @endif
+            </p>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            @if ($cvUrl)
+                <a class="btn btn--small" href="{{ $cvUrl }}" target="_blank" rel="noopener">CV öffnen</a>
+                <a class="btn btn--ghost btn--small" href="{{ $mailto }}">Antwort + CV-Link</a>
+            @else
+                <a class="btn btn--small" href="{{ route('expert.profile.edit') }}">CV hochladen</a>
+                @if ($isInterim)
                     <a class="btn btn--ghost btn--small" href="{{ route('expert.cv.index') }}">CV-Studio</a>
                 @endif
-            </div>
+            @endif
         </div>
-    @endif
+    </div>
 
     <form method="post" action="{{ route('expert.leads.update-status', $lead) }}" class="card">
         @csrf

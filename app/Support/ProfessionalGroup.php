@@ -46,16 +46,13 @@ final class ProfessionalGroup
     }
 
     /**
-     * Groups shown on the Switzerland map (Ad Interim intentionally excluded).
+     * Groups shown on the Switzerland map.
      *
      * @return array<string, string>
      */
     public static function mapLabels(): array
     {
-        $labels = self::labels();
-        unset($labels[self::AD_INTERIM]);
-
-        return $labels;
+        return self::labels();
     }
 
     /**
@@ -70,7 +67,7 @@ final class ProfessionalGroup
             self::JURIST => '#0B6E4F', // forest green
             self::MARKTPLATZ => '#C2410C', // terracotta
             self::TREUHAND => '#7C3AED', // vivid violet
-            self::AD_INTERIM => '#D97706', // amber (directory/cards only — not on map)
+            self::AD_INTERIM => '#D97706', // amber
             self::OTHER => '#475569', // slate
         ];
     }

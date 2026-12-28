@@ -311,20 +311,20 @@
                     <a class="btn btn--ghost btn--small" href="{{ route('expert.offices.index') }}">Zur Adresse</a>
                 </div>
 
-                @if ($isInterim)
                 <div class="form-group">
-                    <label for="cv_file">Kurz-CV (PDF) für Anfragen</label>
+                    <label for="cv_file">CV (PDF) für Anfragen</label>
                     <input class="form-control" type="file" name="cv_file" id="cv_file" accept="application/pdf,.pdf">
                     @error('cv_file')<p class="field-error">{{ $message }}</p>@enderror
                     @if ($expert->cv_path)
                         <p class="field-hint" style="margin-top:0.35rem;">
                             Aktuell hinterlegt:
-                            <a href="{{ asset('storage/'.$expert->cv_path) }}" target="_blank" rel="noopener">Kurz-CV öffnen</a>
+                            <a href="{{ asset('storage/'.$expert->cv_path) }}" target="_blank" rel="noopener">CV öffnen</a>
                         </p>
                     @else
-                        <p class="field-hint" style="margin-top:0.35rem;">Optional — kompakter Lebenslauf (nicht öffentlich, nur für Ihre Antworten auf Anfragen).</p>
+                        <p class="field-hint" style="margin-top:0.35rem;">Optional — nicht öffentlich. Bei einer Anfrage können Sie den CV-Link in der Antwort-E-Mail mitsenden.</p>
                     @endif
                 </div>
+                @if ($isInterim)
                 <div class="xp-crawl-hint">
                     <div>
                         <strong>CV-Studio</strong>

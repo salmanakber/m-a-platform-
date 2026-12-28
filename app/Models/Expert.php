@@ -103,8 +103,14 @@ class Expert extends Model
     {
         $parts = [$this->publicDisplayName()];
         $office = $this->primaryOffice();
-        if ($office && $office->city) {
-            $parts[] = $office->city;
+        if ($office) {
+            $office->loadMissing('canton');
+            $cantonName = $office->canton->name_de ?? $office->canton->code ?? null;
+            if ($cantonName) {
+                $parts[] = $cantonName;
+            } elseif ($office->city) {
+                $parts[] = $office->city;
+            }
         }
         if (filled($this->equity_capital)) {
             $parts[] = trim((string) $this->equity_capital).(str_contains(mb_strtolower((string) $this->equity_capital), 'eigenkapital') ? '' : ' Eigenkapital');

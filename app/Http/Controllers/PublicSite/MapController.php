@@ -57,9 +57,7 @@ class MapController extends Controller
             })
             ->whereHas('expert', function ($query) use ($direction, $group) {
                 $query->where('status', ExpertStatus::APPROVED)
-                    ->where('is_public', true)
-                    // Ad Interim = natural persons / CV — not shown as map needles.
-                    ->where('professional_group', '!=', ProfessionalGroup::AD_INTERIM);
+                    ->where('is_public', true);
 
                 if ($direction === 'kaufen') {
                     $query->where('offers_buy', true);
@@ -97,9 +95,9 @@ class MapController extends Controller
             }
 
             $groupKey = $office->expert->professional_group ?: ProfessionalGroup::MA_SPECIALIST;
-            if ($groupKey === ProfessionalGroup::AD_INTERIM) {
-                continue;
-            }
+            $displayName = $office->expert->isAdInterim()
+                ? $office->expert->publicDisplayName()
+                : $office->expert->company_name;
 
             $markers[] = [
                 'id' => 'office-'.$office->id,
@@ -107,11 +105,13 @@ class MapController extends Controller
                 'expert_id' => $office->expert_id,
                 'lat' => $lat,
                 'lng' => $lng,
-                'name' => $office->expert->company_name,
-                'initial' => mb_strtoupper(mb_substr($office->expert->company_name, 0, 1)),
+                'name' => $displayName,
+                'initial' => mb_strtoupper(mb_substr($displayName !== '' ? $displayName : 'E', 0, 1)),
                 'logo' => $office->expert->logo_path ? asset('storage/'.$office->expert->logo_path) : null,
-                'city' => trim(($office->postal_code ?? '').' '.($office->city ?? '')),
-                'address' => trim((string) ($office->address_line ?? '')),
+                'city' => $office->expert->isAdInterim()
+                    ? (string) ($office->canton->name_de ?? $office->canton->code ?? '')
+                    : trim(($office->postal_code ?? '').' '.($office->city ?? '')),
+                'address' => $office->expert->isAdInterim() ? '' : trim((string) ($office->address_line ?? '')),
                 'canton' => $office->canton->code ?? '',
                 'group' => $groupKey,
                 'group_label' => ProfessionalGroup::label($groupKey),

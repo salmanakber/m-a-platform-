@@ -119,10 +119,11 @@ class CrawlService
             $discovered = $this->crawler->discoverUrls($startUrl);
             $toProcess = $this->crawler->urlsToProcess($discovered);
 
-            // Guarantee at least the start URL is attempted.
-            if ($toProcess === []) {
-                $toProcess = [$startUrl];
-            }
+            // Listing/start pages are hubs, not articles.
+            $toProcess = array_values(array_filter(
+                $toProcess,
+                fn ($url) => is_string($url) && ! $this->crawler->looksLikeListingUrl($url)
+            ));
 
             $total = max(count($toProcess), 1);
             $job->update([
@@ -205,6 +206,17 @@ class CrawlService
 
     private function importUrl(CrawlJob $job, Expert $expert, string $url, int $defaultCategoryId): string
     {
+        if ($this->crawler->looksLikeListingUrl($url)) {
+            CrawlResult::query()->create([
+                'crawl_job_id' => $job->id,
+                'url' => $url,
+                'status' => 'skipped',
+                'message' => 'Übersichtsseite — keine Einzelartikel',
+            ]);
+
+            return 'skipped';
+        }
+
         if (
             Article::query()->where('source_url', $url)->exists()
             || Event::query()->where('source_url', $url)->exists()
@@ -269,7 +281,8 @@ class CrawlService
         $normalized = $expert->crawl_use_ai !== false
             ? $this->normalizeWithAi($extracted, $expert)
             : $extracted;
-        $categoryId = $this->resolveCategoryId($normalized['category'] ?? null, $defaultCategoryId);
+        $categoryHint = $normalized['category'] ?? $this->crawler->categoryHintFromUrl($url);
+        $categoryId = $this->resolveCategoryId($categoryHint, $defaultCategoryId);
 
         $coverPath = null;
         if (! empty($extracted['image_url'])) {
@@ -402,7 +415,7 @@ Regeln:
 - Sprache: Deutsch (Schweiz)
 - body als einfache HTML-Absätze (<p>...</p>)
 - excerpt max. 220 Zeichen
-- category eine von: Grundlagen und strategische Optionen, Unternehmensbewertung, Vorbereitung, Psychologie und Kommunikation, Recht, Steuern & Risiken, Praxisberichte
+- category eine von: Nachfolge-Phasen & Strategie, Nachfolgemodelle, Fachwissen & Experten-Disziplinen, Diverse weitere Themen
 - Firma: {$expert->company_name}
 
 Titel: {$extracted['title']}

@@ -10,9 +10,9 @@ use Illuminate\Support\Str;
 
 class WebsiteCrawler
 {
-    private const MAX_DISCOVER = 50;
+    private const MAX_DISCOVER = 80;
 
-    private const MAX_PROCESS = 10;
+    private const MAX_PROCESS = 30;
 
     private const USER_AGENT = 'Mozilla/5.0 (compatible; NachfolgeExpertenBot/1.1; +https://nachfolge-experten.ch)';
 
@@ -58,6 +58,7 @@ class WebsiteCrawler
      */
     public function discoverUrls(string $startUrl): array
     {
+        $topicHint = strtolower((string) parse_url($startUrl, PHP_URL_FRAGMENT));
         $startUrl = $this->normalizeUrl($startUrl);
 
         if ($startUrl === null) {
@@ -112,6 +113,30 @@ class WebsiteCrawler
             }
         }
 
+        // Follow blog category / topic listing pages (e.g. /de/blog/firma-verkaufen).
+        $listingHubs = [];
+        foreach ($candidates as $url) {
+            $normalized = $this->normalizeUrl($url);
+            if ($normalized === null || ! $this->sameSite($normalized, $baseHost)) {
+                continue;
+            }
+            if ($this->looksLikeListingUrl($normalized)) {
+                $listingHubs[$normalized] = true;
+            }
+        }
+        foreach (array_slice(array_keys($listingHubs), 0, 8) as $listingUrl) {
+            if (in_array($listingUrl, $hubs, true)) {
+                continue;
+            }
+            $html = $this->fetchHtml($listingUrl);
+            if ($html === null) {
+                continue;
+            }
+            foreach ($this->extractLinks($html, $listingUrl) as $url) {
+                $candidates[] = $url;
+            }
+        }
+
         $scored = [];
         foreach ($candidates as $url) {
             $normalized = $this->normalizeUrl($url);
@@ -124,17 +149,18 @@ class WebsiteCrawler
             if ($this->isDeniedPath($normalized)) {
                 continue;
             }
+            if ($this->looksLikeListingUrl($normalized)) {
+                continue;
+            }
 
             $score = $this->scoreArticleUrl($normalized, $startUrl);
+            if ($topicHint !== '') {
+                $score += $this->topicHintBoost($normalized, $topicHint);
+            }
             if ($score <= 0) {
                 continue;
             }
             $scored[$normalized] = max($score, $scored[$normalized] ?? 0);
-        }
-
-        // Always keep the start URL as a last-resort candidate (single-page import).
-        if (! isset($scored[$startUrl])) {
-            $scored[$startUrl] = 5;
         }
 
         arsort($scored);
@@ -147,7 +173,42 @@ class WebsiteCrawler
      */
     public function urlsToProcess(array $discovered): array
     {
-        return array_slice(array_values($discovered), 0, self::MAX_PROCESS);
+        $articles = array_values(array_filter(
+            $discovered,
+            fn ($url) => is_string($url) && ! $this->looksLikeListingUrl($url)
+        ));
+
+        return array_slice($articles, 0, self::MAX_PROCESS);
+    }
+
+    public function looksLikeListingUrl(string $url): bool
+    {
+        $path = rtrim(strtolower((string) parse_url($url, PHP_URL_PATH)), '/') ?: '/';
+
+        if (preg_match('#/(blog|wissen|news|aktuelles|insights|magazin|artikel)$#', $path)) {
+            return true;
+        }
+
+        // Category indexes such as /de/blog/firma-verkaufen (articles include a numeric id).
+        if (preg_match('#/blog/[^/]+$#', $path) && ! preg_match('#/\d+(/|$)#', $path)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function categoryHintFromUrl(string $url): ?string
+    {
+        $path = strtolower((string) parse_url($url, PHP_URL_PATH));
+
+        return match (true) {
+            str_contains($path, 'unternehmensbewertung') => 'Nachfolge-Phasen & Strategie',
+            str_contains($path, 'firma-verkaufen'), str_contains($path, 'firma-kaufen') => 'Nachfolgemodelle',
+            str_contains($path, '/diverses') => 'Diverse weitere Themen',
+            str_contains($path, '/nachfolge') => 'Nachfolge-Phasen & Strategie',
+            str_contains($path, '/hr'), str_contains($path, '/strategie') => 'Diverse weitere Themen',
+            default => null,
+        };
     }
 
     /**
@@ -173,8 +234,8 @@ class WebsiteCrawler
         $xpath = new DOMXPath($dom);
 
         $title = $this->firstText($xpath, [
-            '//meta[@property="og:title"]/@content',
             '//h1',
+            '//meta[@property="og:title"]/@content',
             '//title',
         ]) ?? '';
 
@@ -558,12 +619,25 @@ class WebsiteCrawler
         }
 
         // Listing hubs themselves score low unless they're the only option
-        $hubExact = ['/blog', '/news', '/aktuelles', '/wissen', '/insights', '/magazin', '/artikel', '/beitraege'];
-        if (in_array($path, $hubExact, true)) {
+        $hubExact = ['/blog', '/de/blog', '/news', '/aktuelles', '/wissen', '/insights', '/magazin', '/artikel', '/beitraege'];
+        if (in_array($path, $hubExact, true) || $this->looksLikeListingUrl($url)) {
             $score = min($score, 4);
         }
 
         return $score;
+    }
+
+    private function topicHintBoost(string $url, string $topicHint): int
+    {
+        $path = strtolower((string) parse_url($url, PHP_URL_PATH));
+        $hint = preg_replace('/^w-/', '', $topicHint) ?? $topicHint;
+        $hint = trim($hint, '#/-_');
+
+        if ($hint !== '' && str_contains($path, $hint)) {
+            return 40;
+        }
+
+        return 0;
     }
 
     private function isDeniedPath(string $url): bool
