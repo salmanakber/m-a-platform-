@@ -82,17 +82,15 @@ class MapController extends Controller
                 continue;
             }
 
-            $lat = $office->latitude !== null ? (float) $office->latitude : null;
-            $lng = $office->longitude !== null ? (float) $office->longitude : null;
-
-            if (($lat === null || $lng === null) && $office->canton) {
-                $lat = $office->canton->latitude !== null ? (float) $office->canton->latitude : null;
-                $lng = $office->canton->longitude !== null ? (float) $office->canton->longitude : null;
-            }
-
-            if ($lat === null || $lng === null || ! $office->expert) {
+            if (! $office->expert) {
                 continue;
             }
+
+            $coords = $office->publicMapCoordinates();
+            if ($coords === null) {
+                continue;
+            }
+            [$lat, $lng] = $coords;
 
             $groupKey = $office->expert->professional_group ?: ProfessionalGroup::MA_SPECIALIST;
             $displayName = $office->expert->isAdInterim()

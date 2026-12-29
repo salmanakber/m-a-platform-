@@ -350,7 +350,7 @@
                     <div class="xp-panel__head"><div><h2>Status</h2></div></div>
                     <p><span class="pill pill--{{ $statusPill[$expert->status] ?? 'muted' }}">{{ $statusLabel[$expert->status] ?? $expert->status }}</span></p>
                     @if ($isInterim)
-                        <p class="xp-muted">Öffentlich: {{ $expert->publicDisplayName() ?: 'Vorname + Initial' }}@if($expert->primaryOffice()?->city), {{ $expert->primaryOffice()->city }}@endif</p>
+                        <p class="xp-muted">Öffentlich: {{ $expert->publicDisplayName() ?: 'Vorname + Initial' }}, {{ $expert->publicPlaceLabel() }}</p>
                         <a class="btn btn--ghost btn--small" href="{{ route('expert.cv.index') }}" style="margin-bottom:0.65rem;">Lebenslauf öffnen</a>
                     @elseif ($expert->logo_path)
                         <img class="xp-logo-preview" src="{{ asset('storage/'.$expert->logo_path) }}?v={{ optional($expert->updated_at)->timestamp }}" alt="Logo">

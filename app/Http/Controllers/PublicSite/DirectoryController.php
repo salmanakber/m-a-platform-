@@ -79,9 +79,16 @@ class DirectoryController extends Controller
                     ->orWhere('description', 'like', '%'.$q.'%')
                     ->orWhere('services_text', 'like', '%'.$q.'%')
                     ->orWhereHas('offices', function ($o) use ($q) {
-                        $o->where('city', 'like', '%'.$q.'%')
-                            ->orWhere('address_line', 'like', '%'.$q.'%')
-                            ->orWhere('postal_code', 'like', '%'.$q.'%');
+                        $o->whereHas('expert', fn ($e) => $e->where('professional_group', '!=', ProfessionalGroup::AD_INTERIM))
+                            ->where(function ($addr) use ($q) {
+                                $addr->where('city', 'like', '%'.$q.'%')
+                                    ->orWhere('address_line', 'like', '%'.$q.'%')
+                                    ->orWhere('postal_code', 'like', '%'.$q.'%');
+                            });
+                    })
+                    ->orWhereHas('offices.canton', function ($c) use ($q) {
+                        $c->where('name_de', 'like', '%'.$q.'%')
+                            ->orWhere('code', 'like', '%'.$q.'%');
                     });
             });
         }
@@ -148,17 +155,11 @@ class DirectoryController extends Controller
                     continue;
                 }
 
-                $lat = $office->latitude !== null ? (float) $office->latitude : null;
-                $lng = $office->longitude !== null ? (float) $office->longitude : null;
-
-                if (($lat === null || $lng === null) && $office->canton) {
-                    $lat = $office->canton->latitude !== null ? (float) $office->canton->latitude : null;
-                    $lng = $office->canton->longitude !== null ? (float) $office->canton->longitude : null;
-                }
-
-                if ($lat === null || $lng === null) {
+                $coords = $office->publicMapCoordinates();
+                if ($coords === null) {
                     continue;
                 }
+                [$lat, $lng] = $coords;
 
                 $groupKey = $expert->professional_group ?: ProfessionalGroup::MA_SPECIALIST;
 

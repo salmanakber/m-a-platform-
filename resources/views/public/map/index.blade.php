@@ -126,12 +126,17 @@
                             $isPromoted = isset($promotedIds) && $promotedIds->has($office->expert_id);
                             $gKey = $office->expert->professional_group ?: \App\Support\ProfessionalGroup::MA_SPECIALIST;
                             $gColor = \App\Support\ProfessionalGroup::color($gKey);
+                            $isInterim = $office->expert->isAdInterim();
+                            $rowName = $isInterim ? $office->expert->publicDisplayName() : $office->expert->company_name;
+                            $rowPlace = $isInterim
+                                ? $office->expert->publicPlaceLabel()
+                                : trim(($office->city ?? '').($office->canton ? ' · '.$office->canton->code : ''));
                         @endphp
                         <a class="map-hud__row @if($isPromoted) is-promoted @endif" href="{{ route('experts.show', $office->expert->slug) }}">
                             <span class="map-hud__pin" style="background:{{ $gColor }};box-shadow:0 0 0 3px {{ $gColor }}33;" aria-hidden="true"></span>
                             <span class="map-hud__row-body">
-                                <strong>{{ $office->expert->company_name }}</strong>
-                                <em>{{ \App\Support\ProfessionalGroup::label($gKey) }} · {{ $office->city }}@if ($office->canton) · {{ $office->canton->code }}@endif</em>
+                                <strong>{{ $rowName }}</strong>
+                                <em>{{ \App\Support\ProfessionalGroup::label($gKey) }}@if ($rowPlace !== '') · {{ $rowPlace }}@endif</em>
                             </span>
                             @if ($isPromoted)<span class="map-hud__badge">Empfohlen</span>@endif
                         </a>

@@ -184,8 +184,7 @@
                                     <div class="xp-office__pin">{{ $office->canton->code ?? 'CH' }}</div>
                                     <div>
                                         <p class="xp-office__text">
-                                            {{ $office->city }}
-                                            @if ($office->canton) · {{ $office->canton->name_de }}@endif
+                                            {{ $expert->publicPlaceLabel() }}
                                         </p>
                                     </div>
                                 </div>

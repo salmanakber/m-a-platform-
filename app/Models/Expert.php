@@ -98,19 +98,44 @@ class Expert extends Model
         return (string) $this->company_name;
     }
 
-    /** e.g. «Markus Z, Zürich, 200kCHF Eigenkapital». */
+    /** Public canton label for Ad Interim, e.g. «Bern». Never the town. */
+    public function publicCantonName(): ?string
+    {
+        $office = $this->primaryOffice();
+        if (! $office) {
+            return null;
+        }
+
+        $office->loadMissing('canton');
+        $name = $office->canton->name_de ?? $office->canton->code ?? null;
+
+        return filled($name) ? (string) $name : null;
+    }
+
+    /** Public place shown to visitors. Ad Interim: canton only. */
+    public function publicPlaceLabel(): string
+    {
+        if ($this->isAdInterim()) {
+            return $this->publicCantonName() ?: 'Schweiz';
+        }
+
+        $office = $this->primaryOffice();
+        if (! $office) {
+            return 'Schweiz';
+        }
+
+        $office->loadMissing('canton');
+
+        return trim(($office->city ?? '').($office->canton ? ' · Kanton '.$office->canton->code : '')) ?: 'Schweiz';
+    }
+
+    /** e.g. «Markus Z, Bern, 200kCHF Eigenkapital». */
     public function interimListingLine(): string
     {
         $parts = [$this->publicDisplayName()];
-        $office = $this->primaryOffice();
-        if ($office) {
-            $office->loadMissing('canton');
-            $cantonName = $office->canton->name_de ?? $office->canton->code ?? null;
-            if ($cantonName) {
-                $parts[] = $cantonName;
-            } elseif ($office->city) {
-                $parts[] = $office->city;
-            }
+        $cantonName = $this->publicCantonName();
+        if ($cantonName) {
+            $parts[] = $cantonName;
         }
         if (filled($this->equity_capital)) {
             $parts[] = trim((string) $this->equity_capital).(str_contains(mb_strtolower((string) $this->equity_capital), 'eigenkapital') ? '' : ' Eigenkapital');

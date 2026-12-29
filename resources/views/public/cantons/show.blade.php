@@ -41,17 +41,20 @@
                     @php
                         $office = $expert->primaryOffice();
                         $group = $expert->professional_group ?: \App\Support\ProfessionalGroup::MA_SPECIALIST;
+                        $displayName = $expert->isAdInterim() ? $expert->publicDisplayName() : $expert->company_name;
                     @endphp
                     <article class="nh-profile-row">
-                        @if ($expert->logo_path)
+                        @if ($expert->logo_path && ! $expert->isAdInterim())
                             <span class="nh-avatar nh-avatar--logo"><img src="{{ asset('storage/'.$expert->logo_path) }}" alt=""></span>
                         @else
-                            <span class="nh-avatar" style="--g:{{ \App\Support\ProfessionalGroup::color($group) }}">{{ mb_strtoupper(mb_substr($expert->company_name, 0, 2)) }}</span>
+                            <span class="nh-avatar" style="--g:{{ \App\Support\ProfessionalGroup::color($group) }}">{{ mb_strtoupper(mb_substr($displayName, 0, 2)) }}</span>
                         @endif
                         <div class="nh-profile-row__copy">
-                            <strong><a href="{{ route('experts.show', $expert->slug) }}">{{ $expert->company_name }}</a></strong>
+                            <strong><a href="{{ route('experts.show', $expert->slug) }}">{{ $displayName }}</a></strong>
                             <span>
-                                @if ($office)
+                                @if ($expert->isAdInterim())
+                                    {{ $expert->publicPlaceLabel() }}
+                                @elseif ($office)
                                     {{ $office->city }} · {{ $canton->code }}
                                 @endif
                             </span>

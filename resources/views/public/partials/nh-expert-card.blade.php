@@ -4,9 +4,11 @@
 @endphp
 <article class="nh-card">
     <span class="nh-card__rank" aria-hidden="true">{{ $card['n'] }}</span>
-    @if (($card['group'] ?? '') === 'ad_interim' && (!empty($card['canton_name']) || !empty($card['canton_code'])))
-        <span class="nh-card__place">{{ $card['canton_name'] ?? $card['canton_code'] }}</span>
-    @elseif (!empty($card['canton_code']) && ($card['group'] ?? '') !== 'ad_interim')
+    @if (($card['group'] ?? '') === 'ad_interim')
+        @if (!empty($card['canton_name']) || !empty($card['canton_code']) || !empty($card['place_line']))
+            <span class="nh-card__place">{{ $card['canton_name'] ?? $card['place_line'] ?? $card['canton_code'] }}</span>
+        @endif
+    @elseif (!empty($card['canton_code']))
         <span class="nh-card__place">{{ $card['canton_code'] }}@if(!empty($card['city'])) · {{ mb_strtoupper($card['city']) }}@endif</span>
     @endif
 

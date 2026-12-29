@@ -156,7 +156,7 @@
             @endif
         </div>
         <h2 style="margin:1.25rem 0 0.75rem;font-size:1.05rem;">Ad Interim / Future Owner</h2>
-        <p class="field-hint" style="margin-top:0;">Nur relevant bei Fachgruppe «Ad Interim Nachfolge». Öffentliche Liste zeigt z.&nbsp;B. «Markus Z, Zürich, 200kCHF Eigenkapital».</p>
+        <p class="field-hint" style="margin-top:0;">Nur relevant bei Fachgruppe «Ad Interim Nachfolge». Öffentliche Liste zeigt z.&nbsp;B. «Markus Z, Bern, 200kCHF Eigenkapital».</p>
         <div class="form-row">
             <div class="form-group">
                 <label for="equity_capital">Eigenkapital (Ihre Investitionsmöglichkeit)</label>

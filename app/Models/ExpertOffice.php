@@ -60,4 +60,36 @@ class ExpertOffice extends Model
     {
         return ($this->billing_status ?: self::BILLING_ACTIVE) === self::BILLING_ACTIVE;
     }
+
+    /**
+     * Public map pin. Ad Interim stays at canton level so the town is not revealed.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    public function publicMapCoordinates(): ?array
+    {
+        $this->loadMissing(['canton', 'expert']);
+
+        if ($this->expert && $this->expert->isAdInterim()) {
+            if ($this->canton && $this->canton->latitude !== null && $this->canton->longitude !== null) {
+                return [(float) $this->canton->latitude, (float) $this->canton->longitude];
+            }
+
+            return null;
+        }
+
+        $lat = $this->latitude !== null ? (float) $this->latitude : null;
+        $lng = $this->longitude !== null ? (float) $this->longitude : null;
+
+        if (($lat === null || $lng === null) && $this->canton) {
+            $lat = $this->canton->latitude !== null ? (float) $this->canton->latitude : null;
+            $lng = $this->canton->longitude !== null ? (float) $this->canton->longitude : null;
+        }
+
+        if ($lat === null || $lng === null) {
+            return null;
+        }
+
+        return [$lat, $lng];
+    }
 }

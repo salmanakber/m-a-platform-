@@ -10,7 +10,7 @@
         <p class="page-lead" style="margin-bottom:1.75rem;">
             Vielen Dank. Wir haben Ihre Kontaktdaten vertraulich
             @if ($expert)
-                an <strong>{{ $expert->company_name }}</strong>
+                an <strong>{{ $expert->isAdInterim() ? $expert->publicDisplayName() : $expert->company_name }}</strong>
             @else
                 an die ausgewählte M&A-Firma
             @endif
