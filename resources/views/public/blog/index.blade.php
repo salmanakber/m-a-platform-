@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', ($activeCategory->name_de ?? 'Wissen & Fachbeiträge'))
+@section('title', ($activeCategory->name_de ?? 'Fachbeiträge Nachfolgeregelung').' — nachfolge-experten.ch')
 @section('meta_description', $activeCategory->description_de ?? 'Fachbeiträge zu Unternehmensnachfolge, Bewertung, Recht und Praxis aus dem Schweizer M&A-Markt.')
 @section('flush', true)
 @section('body_class', 'page-blog')

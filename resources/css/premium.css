@@ -7653,7 +7653,7 @@ body.is-public-redesign .site-nav .nav-drop__menu a:hover {
         radial-gradient(520px 280px at 48% 40%, rgba(245, 241, 234, 0.06), transparent 70%),
         linear-gradient(165deg, #08111c 0%, #12233a 48%, #0a1420 100%);
     color: #fff;
-    padding: 3.75rem 0 0;
+    padding: 5.25rem 0 0;
     overflow: hidden;
 }
 .nh-hero__grid {
@@ -7693,9 +7693,9 @@ body.is-public-redesign .site-nav .nav-drop__menu a:hover {
 .nh-hero__eyebrow {
     margin: 0 0 1.1rem;
     color: var(--nh-gold);
-    font-size: 0.72rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-size: clamp(0.92rem, 2vw, 1.15rem);
+    letter-spacing: 0.04em;
+    text-transform: none;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -7710,7 +7710,7 @@ body.is-public-redesign .site-nav .nav-drop__menu a:hover {
 .nh-hero__title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.55rem, 5.4vw, 4rem);
+    font-size: clamp(2.9rem, 6.2vw, 4.7rem);
     line-height: 1.02;
     font-weight: 500;
     letter-spacing: -0.03em;
@@ -9103,20 +9103,46 @@ body.is-public-redesign .register-stage__benefit-n { color: var(--nh-gold); }
 .nh-finder__eyebrow {
     display: block;
     font-family: var(--font-display, Georgia, serif);
-    font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+    font-size: clamp(1.7rem, 3.8vw, 2.55rem);
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    text-transform: none;
     color: var(--nh-gold-2);
-    margin-bottom: 0.45rem;
-    line-height: 1.15;
+    margin-bottom: 0.55rem;
+    line-height: 1.12;
 }
 .nh-finder__title {
-    margin: 0;
-    font-size: 1.12rem;
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.12rem, 2vw, 1.35rem);
     font-weight: 650;
     color: #fff;
     letter-spacing: -0.01em;
+    line-height: 1.35;
+}
+.nh-finder__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0 0 0.35rem;
+    padding: 0;
+    list-style: none;
+}
+.nh-finder__groups a,
+.nh-finder__groups span {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid rgba(197, 160, 89, 0.45);
+    color: #f5f1ea;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 650;
+    background: rgba(255,255,255,0.04);
+}
+.nh-finder__groups a:hover {
+    border-color: var(--nh-gold-2);
+    color: var(--nh-gold-2);
 }
 .nh-finder__row {
     display: grid;

@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Karte — nachfolge-experten.ch')
+@section('title', 'Karte Nachfolgeregelung Schweiz — nachfolge-experten.ch')
 @section('meta_description', 'Schweizer M&A-Experten und Events auf der Karte finden — Standorte, Kantone, Veranstaltungen.')
 @section('flush', true)
 @section('body_class', 'is-map-page')
@@ -127,8 +127,10 @@
                             $gKey = $office->expert->professional_group ?: \App\Support\ProfessionalGroup::MA_SPECIALIST;
                             $gColor = \App\Support\ProfessionalGroup::color($gKey);
                             $isInterim = $office->expert->isAdInterim();
-                            $rowName = $isInterim ? $office->expert->publicDisplayName() : $office->expert->company_name;
-                            $rowPlace = $isInterim
+                            $rowName = ($office->expert->usesDiscreetPublicProfile() || $office->expert->isInvestor())
+                                ? $office->expert->publicDisplayName()
+                                : $office->expert->company_name;
+                            $rowPlace = $office->expert->hidesPublicAddress()
                                 ? $office->expert->publicPlaceLabel()
                                 : trim(($office->city ?? '').($office->canton ? ' · '.$office->canton->code : ''));
                         @endphp

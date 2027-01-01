@@ -16,6 +16,7 @@ use App\Support\ArticleStatus;
 use App\Support\EventStatus;
 use App\Support\ExpertStatus;
 use App\Support\ProfessionalGroup;
+use App\Support\HomeHeader;
 use App\Support\SettingKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -104,6 +105,11 @@ class HomeController extends Controller
         $treuhandRankings = $this->groupHomeRankings(ProfessionalGroup::TREUHAND);
         $adInterimRankings = $this->groupHomeRankings(ProfessionalGroup::AD_INTERIM);
         $beraterRankings = $this->groupHomeRankings(ProfessionalGroup::MA_SPECIALIST);
+        $investorRankings = $this->groupHomeRankings(ProfessionalGroup::INVESTOR, ['switzerland', 'canton', 'both']);
+        $investorAbroadRankings = $this->groupHomeRankings(ProfessionalGroup::INVESTOR, ['abroad', 'both']);
+        $cantonInvestorRankings = $selectedCanton
+            ? $this->cantonInvestorRankings((int) $selectedCanton->id)
+            : collect();
 
         $articleTopIds = $articleTopRankings->pluck('article_id')->filter()->all();
 
@@ -244,6 +250,10 @@ class HomeController extends Controller
             'juristCards' => $this->expertCardsFromRankings($juristRankings),
             'treuhandCards' => $this->expertCardsFromRankings($treuhandRankings),
             'adInterimCards' => $this->expertCardsFromRankings($adInterimRankings),
+            'investorCards' => $this->expertCardsFromRankings($investorRankings),
+            'investorAbroadCards' => $this->expertCardsFromRankings($investorAbroadRankings),
+            'cantonInvestorCards' => $this->expertCardsFromRankings($cantonInvestorRankings),
+            'homeHeader' => HomeHeader::resolve($this->settings),
             'cantonCards' => $this->expertCardsFromRankings($cantonTop),
             'articleTopCards' => $this->articleCardsFromRankings($articleTopRankings),
             'fachGroupTops' => $fachGroupTops,
@@ -278,17 +288,62 @@ class HomeController extends Controller
      *
      * @return Collection<int, Ranking>
      */
-    private function groupHomeRankings(string $group): Collection
+    private function groupHomeRankings(string $group, ?array $scopes = null): Collection
     {
         $ranked = $this->rankings->nationalTop5($group);
-        if ($ranked->isNotEmpty()) {
+        if ($ranked->isNotEmpty() && $scopes === null) {
             return $ranked;
+        }
+        if ($ranked->isNotEmpty() && $scopes !== null) {
+            $filtered = $ranked->filter(function (Ranking $row) use ($scopes) {
+                $scope = (string) ($row->expert->location_scope ?? 'switzerland');
+
+                return in_array($scope, $scopes, true);
+            })->values();
+            if ($filtered->isNotEmpty()) {
+                return $filtered;
+            }
         }
 
         return Expert::query()
             ->where('status', ExpertStatus::APPROVED)
             ->where('is_public', true)
             ->where('professional_group', $group)
+            ->when($scopes !== null, fn ($q) => $q->whereIn('location_scope', $scopes))
+            ->with('offices.canton')
+            ->orderBy('company_name')
+            ->limit(6)
+            ->get()
+            ->values()
+            ->map(function (Expert $expert, int $index) {
+                $row = new Ranking(['position' => $index + 1]);
+                $row->setRelation('expert', $expert);
+
+                return $row;
+            });
+    }
+
+    /** @return Collection<int, Ranking> */
+    private function cantonInvestorRankings(int $cantonId): Collection
+    {
+        $ranked = $this->rankings->cantonTop5($cantonId, ProfessionalGroup::INVESTOR);
+        if ($ranked->isNotEmpty()) {
+            return $ranked;
+        }
+
+        $chId = \App\Models\Canton::query()->where('code', 'CH')->value('id');
+
+        return Expert::query()
+            ->where('status', ExpertStatus::APPROVED)
+            ->where('is_public', true)
+            ->where('professional_group', ProfessionalGroup::INVESTOR)
+            ->where('location_scope', '!=', 'abroad')
+            ->whereHas('offices', function ($q) use ($cantonId, $chId) {
+                $q->where('canton_id', $cantonId);
+                if ($chId) {
+                    $q->orWhere('canton_id', $chId);
+                }
+            })
             ->with('offices.canton')
             ->orderBy('company_name')
             ->limit(6)
@@ -345,12 +400,12 @@ class HomeController extends Controller
         $personName = trim($first.' '.$last);
         $company = trim((string) $expert->company_name);
 
-        // Ad Interim: public first name + last initial (e.g. «Oliver A.»). Companies use firm name.
-        $displayName = $expert->isAdInterim()
-            ? ($expert->publicDisplayName() ?: ($personName !== '' ? $personName : 'Ad Interim'))
+        $discreet = $expert->usesDiscreetPublicProfile();
+        $displayName = $discreet || $expert->isInvestor()
+            ? ($expert->publicDisplayName() ?: ($personName !== '' ? $personName : ($expert->isInvestor() ? 'Investor' : 'Ad Interim')))
             : ($company !== '' ? $company : ($personName !== '' ? $personName : 'Experte'));
 
-        $initialSource = $expert->isAdInterim()
+        $initialSource = $discreet
             ? ($displayName !== '' ? $displayName : $personName)
             : ($company !== '' ? $company : $personName);
         $initials = mb_strtoupper(mb_substr($initialSource, 0, 2));
@@ -368,8 +423,8 @@ class HomeController extends Controller
             'n' => str_pad((string) $position, 2, '0', STR_PAD_LEFT),
             'label' => $label,
             'display_name' => $displayName,
-            'company' => $expert->isAdInterim() ? '' : $company,
-            'person_name' => $expert->isAdInterim()
+            'company' => $discreet ? '' : $company,
+            'person_name' => $discreet
                 ? null
                 : (($personName !== '' && strcasecmp($personName, $company) !== 0) ? $personName : null),
             'slug' => $expert->slug,
@@ -378,15 +433,18 @@ class HomeController extends Controller
             'group' => $group,
             'group_label' => ProfessionalGroup::label($group),
             'color' => ProfessionalGroup::color($group),
-            'offers_buy' => $expert->isAdInterim() ? false : (bool) $expert->offers_buy,
-            'offers_sell' => $expert->isAdInterim() ? false : (bool) $expert->offers_sell,
+            'offers_buy' => ($expert->isAdInterim() || $expert->isInvestor()) ? false : (bool) $expert->offers_buy,
+            'offers_sell' => ($expert->isAdInterim() || $expert->isInvestor()) ? false : (bool) $expert->offers_sell,
             'rating' => $expert->public_rating !== null ? number_format((float) $expert->public_rating, 1) : null,
             'deals' => $expert->public_deals_count ?: null,
-            'city' => $expert->isAdInterim() ? null : ($office ? $office->city : null),
+            'city' => $expert->hidesPublicAddress() ? null : ($office ? $office->city : null),
             'canton_code' => ($office && $office->canton) ? $office->canton->code : null,
             'canton_name' => ($office && $office->canton) ? ($office->canton->name_de ?: $office->canton->code) : null,
             'place_line' => $expert->publicPlaceLabel(),
-            'logo' => $expert->logo_path ? asset('storage/'.$expert->logo_path) : null,
+            'logo' => (! $discreet && $expert->logo_path) ? asset('storage/'.$expert->logo_path) : null,
+            'investor_region' => $expert->isInvestor() ? $expert->investor_search_region : null,
+            'investor_industry' => $expert->isInvestor() ? $expert->investor_search_industry : null,
+            'investor_budget' => $expert->isInvestor() ? $expert->investor_budget : null,
         ];
     }
 

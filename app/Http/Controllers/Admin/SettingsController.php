@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\HomeHeader;
 use App\Support\SettingKey;
 use App\Services\Settings\SettingsService;
 use Illuminate\Http\RedirectResponse;
@@ -33,6 +34,7 @@ class SettingsController extends Controller
                 "nachfolge-experten.ch\nBrünigstrasse 144\n6060 Sarnen"
             ),
             'footerContactEmail' => $this->settings->get(SettingKey::FOOTER_CONTACT_EMAIL, 'kontakt@nachfolge-experten.ch'),
+            'homeHeader' => HomeHeader::resolve($this->settings),
             'promotionMonthlyPrice' => $this->settings->get(SettingKey::PROMOTION_MONTHLY_PRICE_CHF, '0'),
             'mapsKeyMasked' => $this->settings->getMasked(SettingKey::GOOGLE_MAPS_API_KEY),
             'aiProviderOrder' => $this->settings->get(SettingKey::AI_PROVIDER_ORDER, 'gemini,groq,openai,anthropic'),
@@ -77,7 +79,17 @@ class SettingsController extends Controller
         $tab = $request->input('tab', 'general');
 
         $validated = $request->validate([
-            'tab' => ['nullable', 'string', 'in:general,maps,email,ai,promotion,footer,invoice,account,password'],
+            'tab' => ['nullable', 'string', 'in:general,maps,email,ai,promotion,footer,header,invoice,account,password'],
+            'header_eyebrow' => ['nullable', 'string', 'max:255'],
+            'header_title_line_1' => ['nullable', 'string', 'max:255'],
+            'header_title_line_2' => ['nullable', 'string', 'max:255'],
+            'header_lead' => ['nullable', 'string', 'max:2000'],
+            'header_finder_eyebrow' => ['nullable', 'string', 'max:255'],
+            'header_finder_title' => ['nullable', 'string', 'max:500'],
+            'header_finder_points' => ['nullable', 'string', 'max:2000'],
+            'header_finder_hint' => ['nullable', 'string', 'max:500'],
+            'header_seo_title' => ['nullable', 'string', 'max:255'],
+            'header_seo_description' => ['nullable', 'string', 'max:500'],
             'app_name' => ['nullable', 'string', 'max:255'],
             'admin_notification_email' => ['nullable', 'email', 'max:255'],
             'footer_contact_lines' => ['nullable', 'string', 'max:2000'],
@@ -120,6 +132,16 @@ class SettingsController extends Controller
                 $validated['admin_notification_email'] ?? null,
                 SettingKey::GROUP_EMAIL
             );
+        }
+
+        if ($tab === 'header') {
+            foreach (array_keys(HomeHeader::defaults()) as $headerKey) {
+                $this->settings->set(
+                    SettingKey::homeHeader($headerKey),
+                    $request->input('header_'.$headerKey),
+                    SettingKey::GROUP_HEADER
+                );
+            }
         }
 
         if ($tab === 'footer') {

@@ -31,6 +31,10 @@ class DirectoryController extends Controller
         if ($group !== '' && ! in_array($group, ProfessionalGroup::all(), true)) {
             $group = '';
         }
+        $gebiet = strtolower(trim((string) $request->query('gebiet', '')));
+        if (! in_array($gebiet, ['schweiz', 'ausland'], true)) {
+            $gebiet = '';
+        }
         $q = trim((string) $request->query('q', ''));
 
         // Hero search objectives → directory filters
@@ -66,20 +70,56 @@ class DirectoryController extends Controller
             $base->where('professional_group', $group);
         }
 
+        if ($gebiet === 'ausland') {
+            $base->whereIn('location_scope', ['abroad', 'both']);
+        } elseif ($gebiet === 'schweiz') {
+            $base->where(function ($scope) {
+                $scope->whereNull('location_scope')
+                    ->orWhereIn('location_scope', ['switzerland', 'canton', 'both']);
+            });
+        }
+
         if ($cantonCode !== '') {
-            $base->whereHas('offices.canton', fn ($c) => $c->where('code', $cantonCode));
+            $chId = \App\Models\Canton::query()->where('code', 'CH')->value('id');
+            $base->where(function ($outer) use ($cantonCode, $chId) {
+                $outer->whereHas('offices.canton', fn ($c) => $c->where('code', $cantonCode));
+                if ($chId) {
+                    $outer->orWhere(function ($inv) use ($chId) {
+                        $inv->where('professional_group', ProfessionalGroup::INVESTOR)
+                            ->where('location_scope', '!=', 'abroad')
+                            ->whereHas('offices', fn ($o) => $o->where('canton_id', $chId));
+                    });
+                }
+            });
         }
 
         if ($q !== '') {
             $base->where(function ($inner) use ($q) {
-                $inner->where('company_name', 'like', '%'.$q.'%')
-                    ->orWhere('contact_person_name', 'like', '%'.$q.'%')
-                    ->orWhere('contact_person_last_name', 'like', '%'.$q.'%')
+                $inner->where(function ($visible) use ($q) {
+                    $visible->where(function ($id) {
+                        $id->where('professional_group', '!=', ProfessionalGroup::AD_INTERIM)
+                            ->where(function ($inv) {
+                                $inv->where('professional_group', '!=', ProfessionalGroup::INVESTOR)
+                                    ->orWhere('public_name_visible', true);
+                            });
+                    })->where(function ($n) use ($q) {
+                        $n->where('company_name', 'like', '%'.$q.'%')
+                            ->orWhere('contact_person_name', 'like', '%'.$q.'%')
+                            ->orWhere('contact_person_last_name', 'like', '%'.$q.'%');
+                    });
+                })
+                    ->orWhere(function ($interim) use ($q) {
+                        $interim->where('professional_group', ProfessionalGroup::AD_INTERIM)
+                            ->where('contact_person_name', 'like', '%'.$q.'%');
+                    })
                     ->orWhere('equity_capital', 'like', '%'.$q.'%')
+                    ->orWhere('investor_search_region', 'like', '%'.$q.'%')
+                    ->orWhere('investor_search_industry', 'like', '%'.$q.'%')
+                    ->orWhere('investor_budget', 'like', '%'.$q.'%')
                     ->orWhere('description', 'like', '%'.$q.'%')
                     ->orWhere('services_text', 'like', '%'.$q.'%')
                     ->orWhereHas('offices', function ($o) use ($q) {
-                        $o->whereHas('expert', fn ($e) => $e->where('professional_group', '!=', ProfessionalGroup::AD_INTERIM))
+                        $o->whereHas('expert', fn ($e) => $e->whereNotIn('professional_group', [ProfessionalGroup::AD_INTERIM, ProfessionalGroup::INVESTOR]))
                             ->where(function ($addr) use ($q) {
                                 $addr->where('city', 'like', '%'.$q.'%')
                                     ->orWhere('address_line', 'like', '%'.$q.'%')
@@ -129,6 +169,7 @@ class DirectoryController extends Controller
             'direction' => $direction,
             'cantonCode' => $cantonCode,
             'group' => $group,
+            'gebiet' => $gebiet,
             'professionalGroups' => ProfessionalGroup::labels(),
             'q' => $q,
             'promotedExpertIds' => $promotedExpertIds->flip(),
@@ -169,14 +210,16 @@ class DirectoryController extends Controller
                     'expert_id' => $expert->id,
                     'lat' => $lat,
                     'lng' => $lng,
-                    'name' => $expert->isAdInterim() ? $expert->interimListingLine() : $expert->company_name,
+                    'name' => $expert->isAdInterim()
+                        ? $expert->interimListingLine()
+                        : ($expert->isInvestor() ? $expert->investorListingLine() : $expert->company_name),
                     'initial' => mb_strtoupper(mb_substr($expert->publicDisplayName(), 0, 1)),
-                    'logo' => $expert->logo_path ? asset('storage/'.$expert->logo_path) : null,
+                    'logo' => ($expert->usesDiscreetPublicProfile() || ! $expert->logo_path) ? null : asset('storage/'.$expert->logo_path),
                     'logo_position' => $expert->logo_position ?: 'left',
-                    'city' => $expert->isAdInterim()
-                        ? (string) ($office->canton->name_de ?? $office->canton->code ?? '')
+                    'city' => $expert->hidesPublicAddress()
+                        ? $expert->publicPlaceLabel()
                         : trim(($office->postal_code ?? '').' '.($office->city ?? '')),
-                    'address' => $expert->isAdInterim() ? '' : trim((string) ($office->address_line ?? '')),
+                    'address' => $expert->hidesPublicAddress() ? '' : trim((string) ($office->address_line ?? '')),
                     'canton' => $office->canton->code ?? '',
                     'group' => $groupKey,
                     'group_label' => ProfessionalGroup::label($groupKey),

@@ -1,24 +1,49 @@
 @extends('layouts.public')
 
-@section('title', 'nachfolge-experten.ch — M&A und Unternehmensnachfolge')
-@section('meta_description', 'Das Schweizer Verzeichnis für M&A- und Nachfolge-Experten — geprüft, kantonal, diskret. Finden Sie den passenden Spezialisten für Verkauf, Bewertung oder Nachfolge.')
+@section('title', $homeHeader['seo_title'] ?? 'Nachfolgeregelung Schweiz — nachfolge-experten.ch')
+@section('meta_description', $homeHeader['seo_description'] ?? 'Die Plattform für Nachfolgeregelung in der Schweiz.')
 @section('hero')
+@php
+    $header = $homeHeader ?? \App\Support\HomeHeader::resolve();
+    $finderLinks = [
+        'M&A Begleiter' => route('home').'#berater',
+        'Investoren' => route('home').'#investoren',
+        'Treuhänder' => route('home').'#treuhand',
+        'Juristen' => route('home').'#juristen',
+        'Marktplätze' => route('home').'#marktplaetze',
+        'Anlässe' => route('home').'#events',
+        'AD Interim mit Kaufabsichten' => route('home').'#ad-interim',
+    ];
+@endphp
 <section class="nh-hero" aria-label="Einstieg">
     <div class="nh-hero__grid" aria-hidden="true"></div>
     <div class="nh-hero__glow" aria-hidden="true"></div>
     <div class="nh-hero__inner">
         <div class="nh-hero__copy">
-            <p class="nh-hero__eyebrow"><span></span> Schweiz · M&A · Nachfolge — Verzeichnis {{ date('Y') }}</p>
+            <p class="nh-hero__eyebrow"><span></span> {{ $header['eyebrow'] }}</p>
             <h1 class="nh-hero__title">
-                Ihr Lebenswerk.<br>
-                <em>In neuen, guten Händen.</em>
+                {{ $header['title_line_1'] }}<br>
+                <em>{{ $header['title_line_2'] }}</em>
             </h1>
-            <p class="nh-hero__lead">Ein Unternehmensverkauf ist mehr als eine Transaktion — wir verbinden Sie mit geprüften Experten, die den Weg diskret und menschlich begleiten.</p>
+            <p class="nh-hero__lead">{{ $header['lead'] }}</p>
 
             <form class="nh-finder" method="get" action="{{ route('directory.index') }}" role="search" aria-label="Experten finden" data-hero-finder>
                 <div class="nh-finder__head">
-                    <span class="nh-finder__eyebrow">Expertenfinder</span>
-                    <p class="nh-finder__title">Ich möchte verkaufen oder kaufen — wer passt zu mir?</p>
+                    <span class="nh-finder__eyebrow">{{ $header['finder_eyebrow'] }}</span>
+                    <p class="nh-finder__title">{{ $header['finder_title'] }}</p>
+                    @if (!empty($header['finder_point_list']))
+                        <ul class="nh-finder__groups">
+                            @foreach ($header['finder_point_list'] as $point)
+                                <li>
+                                    @if (!empty($finderLinks[$point]))
+                                        <a href="{{ $finderLinks[$point] }}">{{ $point }}</a>
+                                    @else
+                                        <span>{{ $point }}</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </div>
                 <div class="nh-finder__row">
                     <div class="nh-finder__field" data-fancy-select>
@@ -57,7 +82,7 @@
                         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M10 6l-1.4 1.4L12.2 12l-3.6 4.6L10 18l6-6z"/></svg>
                     </button>
                 </div>
-                <p class="nh-finder__hint">Kanton und Ziel wählen — wir zeigen geprüfte Experten im Verzeichnis.</p>
+                <p class="nh-finder__hint">{{ $header['finder_hint'] }}</p>
             </form>
         </div>
 
@@ -239,6 +264,19 @@
     @php
         $fachStrips = [
             [
+                'id' => 'investoren',
+                'kicker' => 'Fachgruppe',
+                'title' => 'Investoren',
+                'topLabel' => 'Top Investoren Schweiz',
+                'lead' => 'Kaufinteressenten und Investoren für Unternehmensnachfolge — öffentlich sichtbar sind Suchgebiet, Branche und Budget. Der Name erscheint nur, wenn er freigeschaltet ist.',
+                'cards' => $investorCards ?? collect(),
+                'tag' => 'Investor',
+                'link' => route('directory.index', ['gruppe' => 'investor', 'gebiet' => 'schweiz']),
+                'linkLabel' => 'Alle Investoren Schweiz →',
+                'promoScope' => 'group_top',
+                'band' => true,
+            ],
+            [
                 'id' => 'juristen',
                 'kicker' => 'Fachgruppe',
                 'title' => 'Juristen',
@@ -290,6 +328,19 @@
                 'linkLabel' => 'Alle Marktplätze →',
                 'promoScope' => 'group_top',
                 'band' => true,
+            ],
+            [
+                'id' => 'investoren-ausland',
+                'kicker' => 'Fachgruppe',
+                'title' => 'Investoren Ausland',
+                'topLabel' => 'Top Investoren Ausland',
+                'lead' => 'Investoren und Kaufinteressenten mit Suchgebiet ausserhalb der Schweiz oder im DACH-Raum.',
+                'cards' => $investorAbroadCards ?? collect(),
+                'tag' => 'Investor',
+                'link' => route('directory.index', ['gruppe' => 'investor', 'gebiet' => 'ausland']),
+                'linkLabel' => 'Alle Investoren Ausland →',
+                'promoScope' => 'group_top',
+                'band' => false,
             ],
         ];
     @endphp
@@ -368,6 +419,24 @@
                         'remark' => 'Platz offen für Ihre Anfrage in '.($selectedCanton->name_de ?? 'diesem Kanton').'.',
                         'promoScope' => 'canton_top3',
                         'promoCanton' => $selectedCanton->code ?? null,
+                    ])
+                </div>
+
+                <div class="nh-section__head" style="margin-top:1.5rem;">
+                    <div>
+                        <p class="nh-kicker">Investoren</p>
+                        <h3>Top 6 Investoren in {{ $selectedCanton->name_de ?? '—' }}</h3>
+                        <p>Kaufinteressenten mit Suchgebiet in diesem Kanton oder in der ganzen Schweiz.</p>
+                    </div>
+                    <a class="nh-link" href="{{ route('directory.index', ['gruppe' => 'investor', 'kanton' => $selectedCanton->code ?? '']) }}">Investoren im Kanton →</a>
+                </div>
+                <div class="nh-topgrid nh-topgrid--six">
+                    @include('public.partials.nh-top6-slots', [
+                        'cards' => ($cantonInvestorCards ?? collect())->take(6)->values(),
+                        'variant' => 'card',
+                        'forceTag' => 'Investor',
+                        'remark' => $openRemark,
+                        'promoScope' => 'group_top',
                     ])
                 </div>
 

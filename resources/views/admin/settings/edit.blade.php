@@ -7,6 +7,7 @@
 
     <nav class="admin-tabs">
         <a href="{{ route('admin.settings.edit', ['tab' => 'general']) }}" class="{{ $tab === 'general' ? 'is-active' : '' }}">Allgemein</a>
+        <a href="{{ route('admin.settings.edit', ['tab' => 'header']) }}" class="{{ $tab === 'header' ? 'is-active' : '' }}">Header / Startseite</a>
         <a href="{{ route('admin.settings.edit', ['tab' => 'footer']) }}" class="{{ $tab === 'footer' ? 'is-active' : '' }}">Footer / Kontakt</a>
         <a href="{{ route('admin.settings.edit', ['tab' => 'invoice']) }}" class="{{ $tab === 'invoice' ? 'is-active' : '' }}">Rechnung / Bank</a>
         <a href="{{ route('admin.settings.edit', ['tab' => 'maps']) }}" class="{{ $tab === 'maps' ? 'is-active' : '' }}">Maps</a>
@@ -30,6 +31,53 @@
             <div class="form-group">
                 <label for="admin_notification_email">Admin-Benachrichtigung E-Mail</label>
                 <input class="form-control" type="email" name="admin_notification_email" id="admin_notification_email" value="{{ old('admin_notification_email', $adminNotificationEmail) }}">
+            </div>
+        @endif
+
+        @if ($tab === 'header')
+            @php $hh = $homeHeader ?? \App\Support\HomeHeader::defaults(); @endphp
+            <p class="field-hint" style="margin-top:0;">Diese Texte erscheinen im grossen Header der Startseite und steuern Titel sowie Beschreibung für Suchmaschinen.</p>
+            <div class="form-group">
+                <label for="header_eyebrow">Kleine Zeile über dem Titel</label>
+                <input class="form-control" type="text" name="header_eyebrow" id="header_eyebrow" value="{{ old('header_eyebrow', $hh['eyebrow'] ?? '') }}">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="header_title_line_1">Titel Zeile 1</label>
+                    <input class="form-control" type="text" name="header_title_line_1" id="header_title_line_1" value="{{ old('header_title_line_1', $hh['title_line_1'] ?? '') }}">
+                </div>
+                <div class="form-group">
+                    <label for="header_title_line_2">Titel Zeile 2</label>
+                    <input class="form-control" type="text" name="header_title_line_2" id="header_title_line_2" value="{{ old('header_title_line_2', $hh['title_line_2'] ?? '') }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="header_lead">Einleitung</label>
+                <textarea class="form-control" name="header_lead" id="header_lead" rows="3">{{ old('header_lead', $hh['lead'] ?? '') }}</textarea>
+            </div>
+            <div class="form-group">
+                <label for="header_finder_eyebrow">Grosse Header-Zeile</label>
+                <input class="form-control" type="text" name="header_finder_eyebrow" id="header_finder_eyebrow" value="{{ old('header_finder_eyebrow', $hh['finder_eyebrow'] ?? '') }}">
+            </div>
+            <div class="form-group">
+                <label for="header_finder_title">Unterzeile Expertenbereich</label>
+                <input class="form-control" type="text" name="header_finder_title" id="header_finder_title" value="{{ old('header_finder_title', $hh['finder_title'] ?? '') }}">
+            </div>
+            <div class="form-group">
+                <label for="header_finder_points">Expertenliste (eine Zeile pro Eintrag)</label>
+                <textarea class="form-control" name="header_finder_points" id="header_finder_points" rows="8">{{ old('header_finder_points', $hh['finder_points'] ?? '') }}</textarea>
+            </div>
+            <div class="form-group">
+                <label for="header_finder_hint">Hinweis unter der Suche</label>
+                <input class="form-control" type="text" name="header_finder_hint" id="header_finder_hint" value="{{ old('header_finder_hint', $hh['finder_hint'] ?? '') }}">
+            </div>
+            <div class="form-group">
+                <label for="header_seo_title">SEO-Titel Startseite</label>
+                <input class="form-control" type="text" name="header_seo_title" id="header_seo_title" value="{{ old('header_seo_title', $hh['seo_title'] ?? '') }}">
+            </div>
+            <div class="form-group">
+                <label for="header_seo_description">SEO-Beschreibung Startseite</label>
+                <textarea class="form-control" name="header_seo_description" id="header_seo_description" rows="3">{{ old('header_seo_description', $hh['seo_description'] ?? '') }}</textarea>
             </div>
         @endif
 

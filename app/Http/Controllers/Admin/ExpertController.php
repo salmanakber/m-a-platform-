@@ -389,6 +389,11 @@ class ExpertController extends Controller
             'diplomas' => ['nullable', 'string', 'max:5000'],
             'interim_criteria' => ['nullable', 'string', 'max:5000'],
             'equity_capital' => ['nullable', 'string', 'max:120'],
+            'public_name_visible' => ['nullable', 'boolean'],
+            'investor_search_region' => ['nullable', 'string', 'max:2000'],
+            'investor_search_industry' => ['nullable', 'string', 'max:2000'],
+            'investor_budget' => ['nullable', 'string', 'max:2000'],
+            'location_scope' => ['nullable', 'in:switzerland,canton,abroad,both'],
             'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
             'contact_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
             'remove_contact_photo' => ['nullable', 'boolean'],
@@ -416,6 +421,13 @@ class ExpertController extends Controller
             'diplomas' => \App\Support\TextLines::fromInput($validated['diplomas'] ?? null),
             'interim_criteria' => \App\Support\TextLines::fromInput($validated['interim_criteria'] ?? null),
             'equity_capital' => $validated['equity_capital'] ?? null,
+            'public_name_visible' => (($validated['professional_group'] ?? '') === ProfessionalGroup::INVESTOR)
+                ? $request->boolean('public_name_visible')
+                : true,
+            'investor_search_region' => $validated['investor_search_region'] ?? null,
+            'investor_search_industry' => $validated['investor_search_industry'] ?? null,
+            'investor_budget' => $validated['investor_budget'] ?? null,
+            'location_scope' => $validated['location_scope'] ?? ($expert->location_scope ?: 'switzerland'),
         ];
 
         if ($request->hasFile('logo') && $request->file('logo')->isValid()) {

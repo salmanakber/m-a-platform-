@@ -37,7 +37,7 @@ final class RankingScope
             self::HERO_MATCH => 'Bis zu 3 Experten im Startseiten-Banner (rechts, Slider). Leere Plätze erscheinen als «OFFEN».',
             self::NATIONAL_TOP5 => 'Bis zu 6 Experten für die nationale Rangliste (Startseite Berater). Leere Plätze erscheinen als «OFFEN».',
             self::CANTON_TOP3 => 'Bis zu 6 Experten pro Kanton. Leere Plätze erscheinen als «OFFEN».',
-            self::GROUP_TOP => 'Bis zu 6 Experten für M&A, Juristen, Treuhand, Ad Interim oder Marktplätze.',
+            self::GROUP_TOP => 'Bis zu 6 Experten für M&A, Juristen, Treuhand, Investoren, Ad Interim oder Marktplätze.',
             self::ARTICLE_TOP => 'Bis zu 6 Fachbeiträge je Fachbereich-Gruppe.',
             self::EVENT_TOP => 'Hervorgehobene Events auf der Startseite.',
             default => '',

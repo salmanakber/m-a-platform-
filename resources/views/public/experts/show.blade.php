@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
-@section('title', ($expert->isAdInterim() ? $expert->publicDisplayName() : $expert->company_name).' — nachfolge-experten.ch')
-@section('meta_description', ($expert->isAdInterim() ? $expert->interimListingLine() : $expert->company_name).' auf nachfolge-experten.ch')
+@section('title', $expert->publicDisplayName().' — Nachfolgeregelung | nachfolge-experten.ch')
+@section('meta_description', ($expert->isInvestor() ? $expert->investorListingLine() : ($expert->isAdInterim() ? $expert->interimListingLine() : $expert->company_name)).' auf der Plattform für Nachfolgeregelung.')
 @section('flush')
 @endsection
 
@@ -10,10 +10,15 @@
     $offices = $offices ?? collect([$office])->filter();
     $isMarketplace = ($expert->professional_group ?? '') === \App\Support\ProfessionalGroup::MARKTPLATZ;
     $isInterim = $expert->isAdInterim();
-    $headlineName = $isInterim ? $expert->publicDisplayName() : $expert->company_name;
+    $isInvestor = $expert->isInvestor();
+    $discreet = $expert->usesDiscreetPublicProfile();
+    $headlineName = ($discreet || $isInvestor) ? $expert->publicDisplayName() : $expert->company_name;
     $website = trim((string) ($expert->website ?? ''));
     if ($website !== '' && ! preg_match('#^https?://#i', $website)) {
         $website = 'https://'.$website;
+    }
+    if ($discreet) {
+        $website = '';
     }
     $websiteHost = $website !== '' ? (parse_url($website, PHP_URL_HOST) ?: $website) : null;
 @endphp
@@ -24,14 +29,14 @@
     </div>
     <section class="xp-stage">
         <div class="container">
-            <a class="xp-stage__crumb" href="{{ $isMarketplace ? route('directory.index', ['gruppe' => 'marktplatz']) : ($isInterim ? route('directory.index', ['gruppe' => 'ad_interim']) : route('directory.index')) }}">
-                ← {{ $isMarketplace ? 'Marktplätze' : ($isInterim ? 'Ad Interim' : 'Expertenverzeichnis') }}
+            <a class="xp-stage__crumb" href="{{ $isMarketplace ? route('directory.index', ['gruppe' => 'marktplatz']) : ($isInterim ? route('directory.index', ['gruppe' => 'ad_interim']) : ($isInvestor ? route('directory.index', ['gruppe' => 'investor']) : route('directory.index'))) }}">
+                ← {{ $isMarketplace ? 'Marktplätze' : ($isInterim ? 'Ad Interim' : ($isInvestor ? 'Investoren' : 'Expertenverzeichnis')) }}
             </a>
             <div class="xp-stage__grid reveal-on-scroll">
                 <div class="xp-mark logo-pos--{{ $expert->logo_position ?? 'left' }}" aria-hidden="true">
                     @if ($isInterim && $expert->contact_photo_path)
                         <img src="{{ asset('storage/'.$expert->contact_photo_path) }}" alt="">
-                    @elseif ($expert->logo_path)
+                    @elseif ($expert->logo_path && ! $discreet)
                         <img src="{{ asset('storage/'.$expert->logo_path) }}" alt="">
                     @else
                         <span class="xp-mark__letter">{{ mb_strtoupper(mb_substr($headlineName, 0, 1)) }}</span>
@@ -42,6 +47,8 @@
                     <h1 class="xp-stage__name">{{ $headlineName }}</h1>
                     @if ($isInterim)
                         <p class="xp-stage__place">{{ $expert->interimListingLine() }}</p>
+                    @elseif ($isInvestor)
+                        <p class="xp-stage__place">{{ $expert->investorListingLine() }}</p>
                     @elseif ($isMarketplace)
                         <p class="xp-stage__place">Schweizweit · Digitaler Marktplatz</p>
                         @if ($websiteHost)
@@ -65,6 +72,9 @@
                         @endif
                         @if ($isMarketplace)
                             <span class="xp-chip">CH</span>
+                        @elseif ($isInvestor)
+                            @if (filled($expert->investor_search_region))<span class="xp-chip">{{ $expert->investor_search_region }}</span>@endif
+                            @if (filled($expert->investor_budget))<span class="xp-chip">{{ \Illuminate\Support\Str::limit($expert->investor_budget, 40) }}</span>@endif
                         @else
                             @if ($expert->offers_buy)<span class="xp-chip">Kauf</span>@endif
                             @if ($expert->offers_sell)<span class="xp-chip">Verkauf</span>@endif
@@ -73,7 +83,7 @@
                         <span class="xp-chip">Geprüft</span>
                     </div>
                 </div>
-                @if ($expert->contact_photo_path || $expert->video_url)
+                @if (! $discreet && ($expert->contact_photo_path || $expert->video_url))
                     <div class="xp-stage__person">
                         @if ($expert->contact_photo_path)
                             <img class="xp-stage__photo" src="{{ asset('storage/'.$expert->contact_photo_path) }}" alt="{{ trim(($expert->contact_person_name ?? '').' '.($expert->contact_person_last_name ?? '')) ?: $expert->company_name }}">
@@ -109,7 +119,7 @@
                         </div>
                     @endunless
 
-                    @if ($expert->contact_photo_path || $expert->video_url)
+                    @if (! $discreet && ($expert->contact_photo_path || $expert->video_url))
                         @php
                             $contactName = trim(($expert->contact_person_name ?? '').' '.($expert->contact_person_last_name ?? ''));
                             $videoUrl = trim((string) ($expert->video_url ?? ''));
@@ -145,7 +155,22 @@
                         </section>
                     @endif
 
-                    @if ($isInterim)
+                    @if ($isInvestor)
+                        <section class="xp-card reveal-on-scroll">
+                            <h2 class="xp-card__title">Suchprofil</h2>
+                            <p class="xp-card__sub">Öffentlich sichtbar sind Suchgebiet, Branche und Budget. Name und Kontaktdaten bleiben diskret, solange der Name nicht freigeschaltet ist.</p>
+                            @if (filled($expert->investor_search_region))
+                                <p style="margin:0 0 0.65rem;"><strong>Suchgebiet: Region:</strong> {{ $expert->investor_search_region }}</p>
+                            @endif
+                            @if (filled($expert->investor_search_industry))
+                                <p style="margin:0 0 0.65rem;"><strong>Suchgebiet: Branche:</strong> {{ $expert->investor_search_industry }}</p>
+                            @endif
+                            @if (filled($expert->investor_budget))
+                                <p style="margin:0 0 0.65rem;"><strong>Grösse / Budget:</strong> {{ $expert->investor_budget }}</p>
+                            @endif
+                            <p class="xp-muted" style="margin:1rem 0 0;font-size:0.9rem;">Suchgebiet: {{ $expert->publicPlaceLabel() }}</p>
+                        </section>
+                    @elseif ($isInterim)
                         <section class="xp-card reveal-on-scroll">
                             <h2 class="xp-card__title">Kurzprofil (CV-Überblick)</h2>
                             <p class="xp-card__sub">Kompakte Übersicht für interessierte Parteien — der ausführliche Lebenslauf wird bei Kontakt / Antwort bereitgestellt.</p>
@@ -243,7 +268,7 @@
                         </section>
                     @endif
 
-                    @if (($media ?? collect())->isNotEmpty())
+                    @if (! $discreet && ($media ?? collect())->isNotEmpty())
                         <section class="xp-card reveal-on-scroll" style="margin-top:1.15rem;">
                             <h2 class="xp-card__title">Impressionen</h2>
                             <p class="xp-card__sub">{{ $isInterim ? 'Weitere Einblicke.' : 'Weitere Einblicke in das Unternehmen.' }}</p>

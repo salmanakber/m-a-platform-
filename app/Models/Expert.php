@@ -22,6 +22,11 @@ class Expert extends Model
         'diplomas',
         'interim_criteria',
         'equity_capital',
+        'public_name_visible',
+        'investor_search_region',
+        'investor_search_industry',
+        'investor_budget',
+        'location_scope',
         'cv_path',
         'website',
         'email',
@@ -58,6 +63,7 @@ class Expert extends Model
         'offers_buy' => 'boolean',
         'offers_sell' => 'boolean',
         'is_public' => 'boolean',
+        'public_name_visible' => 'boolean',
         'crawl_enabled' => 'boolean',
         'crawl_import_articles' => 'boolean',
         'crawl_import_events' => 'boolean',
@@ -80,10 +86,41 @@ class Expert extends Model
         return ($this->professional_group ?? '') === \App\Support\ProfessionalGroup::AD_INTERIM;
     }
 
+    public function isInvestor(): bool
+    {
+        return ($this->professional_group ?? '') === \App\Support\ProfessionalGroup::INVESTOR;
+    }
+
+    /** Name/company is shown publicly. Ad Interim never shows the full identity. */
+    public function showsPublicName(): bool
+    {
+        if ($this->isAdInterim()) {
+            return false;
+        }
+
+        if ($this->isInvestor()) {
+            return (bool) $this->public_name_visible;
+        }
+
+        return true;
+    }
+
+    /** Hidden identity, like Ad Interim when the name switch is off. */
+    public function usesDiscreetPublicProfile(): bool
+    {
+        return $this->isAdInterim() || ($this->isInvestor() && ! $this->showsPublicName());
+    }
+
+    /** Street, town and precise map pins stay private. */
+    public function hidesPublicAddress(): bool
+    {
+        return $this->isAdInterim() || $this->isInvestor();
+    }
+
     /** Public list label e.g. «Markus Z». */
     public function publicDisplayName(): string
     {
-        if ($this->isAdInterim()) {
+        if ($this->usesDiscreetPublicProfile()) {
             $first = trim((string) ($this->contact_person_name ?: ''));
             $last = trim((string) ($this->contact_person_last_name ?: ''));
             $initial = $last !== '' ? mb_strtoupper(mb_substr($last, 0, 1)) : '';
@@ -93,6 +130,21 @@ class Expert extends Model
             if ($first !== '') {
                 return $first;
             }
+
+            return $this->isInvestor() ? 'Investor' : (string) $this->company_name;
+        }
+
+        if ($this->isInvestor()) {
+            $company = trim((string) $this->company_name);
+            $person = trim(((string) ($this->contact_person_name ?: '')).' '.((string) ($this->contact_person_last_name ?: '')));
+            if ($company !== '') {
+                return $company;
+            }
+            if ($person !== '') {
+                return $person;
+            }
+
+            return 'Investor';
         }
 
         return (string) $this->company_name;
@@ -112,10 +164,22 @@ class Expert extends Model
         return filled($name) ? (string) $name : null;
     }
 
-    /** Public place shown to visitors. Ad Interim: canton only. */
+    /** Public place shown to visitors. Ad Interim: canton only. Investors: search region. */
     public function publicPlaceLabel(): string
     {
         if ($this->isAdInterim()) {
+            return $this->publicCantonName() ?: 'Schweiz';
+        }
+
+        if ($this->isInvestor()) {
+            $region = trim((string) ($this->investor_search_region ?? ''));
+            if ($region !== '') {
+                return $region;
+            }
+            if (in_array((string) $this->location_scope, ['abroad', 'both'], true) && (string) $this->location_scope === 'abroad') {
+                return 'Ausland';
+            }
+
             return $this->publicCantonName() ?: 'Schweiz';
         }
 
@@ -142,6 +206,20 @@ class Expert extends Model
         }
 
         return implode(', ', array_filter($parts));
+    }
+
+    /** Public investor line from the yellow search fields. */
+    public function investorListingLine(): string
+    {
+        $parts = [$this->publicDisplayName()];
+        foreach ([$this->investor_search_region, $this->investor_search_industry, $this->investor_budget] as $value) {
+            $text = trim((string) $value);
+            if ($text !== '') {
+                $parts[] = $text;
+            }
+        }
+
+        return implode(' · ', array_filter($parts));
     }
 
     public function user(): BelongsTo

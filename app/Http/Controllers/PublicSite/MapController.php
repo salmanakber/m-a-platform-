@@ -93,7 +93,7 @@ class MapController extends Controller
             [$lat, $lng] = $coords;
 
             $groupKey = $office->expert->professional_group ?: ProfessionalGroup::MA_SPECIALIST;
-            $displayName = $office->expert->isAdInterim()
+            $displayName = $office->expert->usesDiscreetPublicProfile() || $office->expert->isInvestor()
                 ? $office->expert->publicDisplayName()
                 : $office->expert->company_name;
 
@@ -105,11 +105,11 @@ class MapController extends Controller
                 'lng' => $lng,
                 'name' => $displayName,
                 'initial' => mb_strtoupper(mb_substr($displayName !== '' ? $displayName : 'E', 0, 1)),
-                'logo' => $office->expert->logo_path ? asset('storage/'.$office->expert->logo_path) : null,
-                'city' => $office->expert->isAdInterim()
-                    ? (string) ($office->canton->name_de ?? $office->canton->code ?? '')
+                'logo' => ($office->expert->usesDiscreetPublicProfile() || ! $office->expert->logo_path) ? null : asset('storage/'.$office->expert->logo_path),
+                'city' => $office->expert->hidesPublicAddress()
+                    ? $office->expert->publicPlaceLabel()
                     : trim(($office->postal_code ?? '').' '.($office->city ?? '')),
-                'address' => $office->expert->isAdInterim() ? '' : trim((string) ($office->address_line ?? '')),
+                'address' => $office->expert->hidesPublicAddress() ? '' : trim((string) ($office->address_line ?? '')),
                 'canton' => $office->canton->code ?? '',
                 'group' => $groupKey,
                 'group_label' => ProfessionalGroup::label($groupKey),

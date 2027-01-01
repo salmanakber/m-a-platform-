@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
-@section('title', 'Experten in '.$canton->name_de.' — nachfolge-experten.ch')
-@section('meta_description', 'M&A- und Nachfolge-Experten im Kanton '.$canton->name_de.' finden.')
+@section('title', 'Nachfolgeregelung '.$canton->name_de.' — nachfolge-experten.ch')
+@section('meta_description', 'Experten für Nachfolgeregelung im Kanton '.$canton->name_de.': M&A-Begleiter, Investoren, Treuhänder, Juristen und Ad Interim.')
 @section('flush', true)
 
 @section('content')
@@ -41,10 +41,10 @@
                     @php
                         $office = $expert->primaryOffice();
                         $group = $expert->professional_group ?: \App\Support\ProfessionalGroup::MA_SPECIALIST;
-                        $displayName = $expert->isAdInterim() ? $expert->publicDisplayName() : $expert->company_name;
+                        $displayName = ($expert->usesDiscreetPublicProfile() || $expert->isInvestor()) ? $expert->publicDisplayName() : $expert->company_name;
                     @endphp
                     <article class="nh-profile-row">
-                        @if ($expert->logo_path && ! $expert->isAdInterim())
+                        @if ($expert->logo_path && ! $expert->usesDiscreetPublicProfile())
                             <span class="nh-avatar nh-avatar--logo"><img src="{{ asset('storage/'.$expert->logo_path) }}" alt=""></span>
                         @else
                             <span class="nh-avatar" style="--g:{{ \App\Support\ProfessionalGroup::color($group) }}">{{ mb_strtoupper(mb_substr($displayName, 0, 2)) }}</span>
@@ -52,7 +52,7 @@
                         <div class="nh-profile-row__copy">
                             <strong><a href="{{ route('experts.show', $expert->slug) }}">{{ $displayName }}</a></strong>
                             <span>
-                                @if ($expert->isAdInterim())
+                                @if ($expert->hidesPublicAddress())
                                     {{ $expert->publicPlaceLabel() }}
                                 @elseif ($office)
                                     {{ $office->city }} · {{ $canton->code }}

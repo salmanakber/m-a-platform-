@@ -1,12 +1,14 @@
 @php
     /** @var array $card */
     $forceTag = $forceTag ?? null;
+    $isInvestor = ($card['group'] ?? '') === 'investor';
+    $isInterim = ($card['group'] ?? '') === 'ad_interim';
 @endphp
 <article class="nh-card">
     <span class="nh-card__rank" aria-hidden="true">{{ $card['n'] }}</span>
-    @if (($card['group'] ?? '') === 'ad_interim')
-        @if (!empty($card['canton_name']) || !empty($card['canton_code']) || !empty($card['place_line']))
-            <span class="nh-card__place">{{ $card['canton_name'] ?? $card['place_line'] ?? $card['canton_code'] }}</span>
+    @if ($isInterim || $isInvestor)
+        @if (!empty($card['place_line']) || !empty($card['canton_name']) || !empty($card['canton_code']))
+            <span class="nh-card__place">{{ \Illuminate\Support\Str::limit($card['place_line'] ?? $card['canton_name'] ?? $card['canton_code'], 42) }}</span>
         @endif
     @elseif (!empty($card['canton_code']))
         <span class="nh-card__place">{{ $card['canton_code'] }}@if(!empty($card['city'])) · {{ mb_strtoupper($card['city']) }}@endif</span>
@@ -34,6 +36,12 @@
             @if (!empty($card['offers_sell']))
                 <span>Verkauf</span>
             @endif
+        @endif
+        @if ($isInvestor && !empty($card['investor_industry']))
+            <span>{{ \Illuminate\Support\Str::limit($card['investor_industry'], 36) }}</span>
+        @endif
+        @if ($isInvestor && !empty($card['investor_budget']))
+            <span>{{ \Illuminate\Support\Str::limit($card['investor_budget'], 36) }}</span>
         @endif
     </div>
 

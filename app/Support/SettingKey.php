@@ -16,7 +16,34 @@ final class SettingKey
 
     public const GROUP_FOOTER = 'footer';
 
+    public const GROUP_HEADER = 'header';
+
     public const GROUP_INVOICE = 'invoice';
+
+    public const HOME_HEADER_EYEBROW = 'header.eyebrow';
+
+    public const HOME_HEADER_TITLE_LINE_1 = 'header.title_line_1';
+
+    public const HOME_HEADER_TITLE_LINE_2 = 'header.title_line_2';
+
+    public const HOME_HEADER_LEAD = 'header.lead';
+
+    public const HOME_HEADER_FINDER_EYEBROW = 'header.finder_eyebrow';
+
+    public const HOME_HEADER_FINDER_TITLE = 'header.finder_title';
+
+    public const HOME_HEADER_FINDER_POINTS = 'header.finder_points';
+
+    public const HOME_HEADER_FINDER_HINT = 'header.finder_hint';
+
+    public const HOME_SEO_TITLE = 'header.seo_title';
+
+    public const HOME_SEO_DESCRIPTION = 'header.seo_description';
+
+    public static function homeHeader(string $key): string
+    {
+        return 'header.'.$key;
+    }
 
     public const APP_NAME = 'app.name';
 

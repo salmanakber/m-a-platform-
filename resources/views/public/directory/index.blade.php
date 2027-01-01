@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
-@section('title', 'Expertenverzeichnis — nachfolge-experten.ch')
-@section('meta_description', 'Schweizer Verzeichnis für M&A- und Nachfolge-Experten — Liste und Karte gleichzeitig.')
+@section('title', (($group ?? '') !== '' ? ((($professionalGroups ?? [])[$group] ?? $group).' Nachfolgeregelung') : 'Experten Unternehmensnachfolge').' — nachfolge-experten.ch')
+@section('meta_description', (($group ?? '') !== '' ? ((($professionalGroups ?? [])[$group] ?? $group).' für Unternehmensnachfolge und Nachfolgeregelung in der Schweiz finden.') : 'Finden Sie M&A-Begleiter, Investoren, Treuhänder, Juristen, Marktplätze und Ad Interim für die Nachfolgeregelung in der Schweiz.'))
 @section('flush', true)
 @section('body_class', 'is-directory-page')
 
@@ -11,6 +11,7 @@
         'richtung' => $direction ?? null,
         'kanton' => $cantonCode ?: null,
         'gruppe' => $group ?? null,
+        'gebiet' => $gebiet ?? null,
         'q' => $q ?: null,
     ]);
 @endphp
@@ -82,7 +83,16 @@
                         </select>
                     </div>
 
-                    @if ($q || $direction || $cantonCode || !empty($group))
+                    <div class="dx-bar__select">
+                        <label class="dx-bar__field-label" for="gebiet">Suchgebiet</label>
+                        <select name="gebiet" id="gebiet" aria-label="Suchgebiet" onchange="this.form.submit()">
+                            <option value="">Schweiz und Ausland</option>
+                            <option value="schweiz" @selected(($gebiet ?? '') === 'schweiz')>Ganze Schweiz / Kanton</option>
+                            <option value="ausland" @selected(($gebiet ?? '') === 'ausland')>Ausland</option>
+                        </select>
+                    </div>
+
+                    @if ($q || $direction || $cantonCode || !empty($group) || !empty($gebiet))
                         <a class="dx-bar__reset" href="{{ route('directory.index') }}">Filter zurücksetzen</a>
                     @endif
                 </div>
@@ -132,14 +142,16 @@
                             $office = $expert->primaryOffice();
                             $isPromoted = isset($promotedExpertIds) && $promotedExpertIds->has($expert->id);
                             $isInterim = $expert->isAdInterim();
-                            $displayName = $isInterim ? $expert->publicDisplayName() : $expert->company_name;
+                            $isInvestor = $expert->isInvestor();
+                            $discreet = $expert->usesDiscreetPublicProfile();
+                            $displayName = ($discreet || $isInvestor) ? $expert->publicDisplayName() : $expert->company_name;
                             $markerOffice = $expert->offices->first(function ($o) {
                                 return ($o->latitude && $o->longitude) || ($o->canton && $o->canton->latitude && $o->canton->longitude);
                             }) ?? $office;
                             $idx = ($experts->firstItem() ?? 1) + $loop->index;
                         @endphp
                         <article
-                            class="dx-item @if($isPromoted) is-promoted @endif @if($isInterim) is-interim @endif"
+                            class="dx-item @if($isPromoted) is-promoted @endif @if($isInterim || $isInvestor) is-interim @endif"
                             data-expert-id="{{ $expert->id }}"
                             data-office-id="{{ $markerOffice->id ?? '' }}"
                             tabindex="0"
@@ -148,7 +160,7 @@
                             <div class="dx-item__media logo-pos--{{ $expert->logo_position ?? 'left' }}">
                                 @if ($expert->contact_photo_path && $isInterim)
                                     <img src="{{ asset('storage/'.$expert->contact_photo_path) }}" alt="">
-                                @elseif ($expert->logo_path)
+                                @elseif ($expert->logo_path && ! $discreet)
                                     <img src="{{ asset('storage/'.$expert->logo_path) }}" alt="">
                                 @else
                                     <span>{{ mb_strtoupper(mb_substr($displayName, 0, 1)) }}</span>
@@ -181,6 +193,21 @@
                                             @endforeach
                                         </div>
                                     @endif
+                                @elseif ($isInvestor)
+                                    <p class="dx-item__place">
+                                        {{ $expert->investorListingLine() }}
+                                    </p>
+                                    <div class="dx-item__meta">
+                                        @if (filled($expert->investor_search_region))
+                                            <span>Region: {{ $expert->investor_search_region }}</span>
+                                        @endif
+                                        @if (filled($expert->investor_search_industry))
+                                            <span>Branche: {{ $expert->investor_search_industry }}</span>
+                                        @endif
+                                        @if (filled($expert->investor_budget))
+                                            <span>Budget: {{ $expert->investor_budget }}</span>
+                                        @endif
+                                    </div>
                                 @else
                                     <p class="dx-item__place">
                                         @if ($office)

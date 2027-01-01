@@ -216,6 +216,42 @@
 
                 <div class="xp-panel__head" style="margin-top:0.5rem;">
                     <div>
+                        <h2>Investoren</h2>
+                        <p>Öffentlich: Suchgebiet Region, Branche und Budget. Name ein/aus — aus entspricht Ad Interim.</p>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label><input type="checkbox" name="public_name_visible" value="1" @checked(old('public_name_visible', $expert->public_name_visible))> Name öffentlich anzeigen</label>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="investor_search_region">Suchgebiet: Region</label>
+                        <textarea class="form-control" name="investor_search_region" id="investor_search_region" rows="2">{{ old('investor_search_region', $expert->investor_search_region) }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="investor_search_industry">Suchgebiet: Branche</label>
+                        <textarea class="form-control" name="investor_search_industry" id="investor_search_industry" rows="2">{{ old('investor_search_industry', $expert->investor_search_industry) }}</textarea>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="investor_budget">Grösse / Budget</label>
+                        <textarea class="form-control" name="investor_budget" id="investor_budget" rows="2">{{ old('investor_budget', $expert->investor_budget) }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="location_scope">Suchgebiet-Raum</label>
+                        <select class="form-control" name="location_scope" id="location_scope">
+                            @php $scope = old('location_scope', $expert->location_scope ?? 'switzerland'); @endphp
+                            <option value="switzerland" @selected($scope === 'switzerland')>Ganze Schweiz</option>
+                            <option value="canton" @selected($scope === 'canton')>Kanton / Region</option>
+                            <option value="abroad" @selected($scope === 'abroad')>Ausland</option>
+                            <option value="both" @selected($scope === 'both')>Schweiz und Ausland</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="xp-panel__head" style="margin-top:0.5rem;">
+                    <div>
                         <h2>Ad Interim / Future Owner</h2>
                         <p>Bei Fachgruppe «Ad Interim Nachfolge» öffentlich als z.&nbsp;B. «Oliver A., Bern, 200kCHF Eigenkapital».</p>
                     </div>

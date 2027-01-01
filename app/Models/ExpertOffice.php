@@ -70,7 +70,7 @@ class ExpertOffice extends Model
     {
         $this->loadMissing(['canton', 'expert']);
 
-        if ($this->expert && $this->expert->isAdInterim()) {
+        if ($this->expert && $this->expert->hidesPublicAddress()) {
             if ($this->canton && $this->canton->latitude !== null && $this->canton->longitude !== null) {
                 return [(float) $this->canton->latitude, (float) $this->canton->longitude];
             }

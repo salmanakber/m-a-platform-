@@ -4,7 +4,61 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', config('app.name'))</title>
-    <meta name="description" content="@yield('meta_description', 'Das Schweizer Verzeichnis für M&A- und Unternehmensnachfolge-Experten — geprüft, kantonal, diskret.')">
+    @php
+        $seoDescription = trim($__env->yieldContent('meta_description', 'Die Plattform für Nachfolgeregelung in der Schweiz — M&A-Begleiter, Investoren, Treuhänder, Juristen, Marktplätze und Anlässe.'));
+        $seoTitle = trim($__env->yieldContent('title', config('app.name')));
+        $canonical = url()->current();
+    @endphp
+    <meta name="description" content="{{ $seoDescription }}">
+    <link rel="canonical" href="{{ $canonical }}">
+    <meta name="robots" content="index,follow">
+    <meta property="og:locale" content="de_CH">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="nachfolge-experten.ch">
+    <meta property="og:title" content="{{ $seoTitle }}">
+    <meta property="og:description" content="{{ $seoDescription }}">
+    <meta property="og:url" content="{{ $canonical }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ $seoTitle }}">
+    <meta name="twitter:description" content="{{ $seoDescription }}">
+    <script type="application/ld+json">{!! json_encode([
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'Organization',
+                'name' => 'nachfolge-experten.ch',
+                'url' => url('/'),
+                'logo' => asset('logo-nachfolge-experten/logo-nachfolge-experten.svg'),
+                'description' => 'Die Plattform für Nachfolgeregelung in der Schweiz.',
+                'areaServed' => 'CH',
+            ],
+            [
+                '@type' => 'WebSite',
+                'name' => 'nachfolge-experten.ch',
+                'url' => url('/'),
+                'inLanguage' => 'de-CH',
+                'potentialAction' => [
+                    '@type' => 'SearchAction',
+                    'target' => route('directory.index').'?q={search_term_string}',
+                    'query-input' => 'required name=search_term_string',
+                ],
+            ],
+            [
+                '@type' => 'ItemList',
+                'name' => 'Nachfolgeregelung',
+                'itemListElement' => [
+                    ['@type' => 'SiteNavigationElement', 'position' => 1, 'name' => 'M&A Begleiter', 'url' => route('directory.index', ['gruppe' => 'ma_specialist'])],
+                    ['@type' => 'SiteNavigationElement', 'position' => 2, 'name' => 'Investoren', 'url' => route('directory.index', ['gruppe' => 'investor'])],
+                    ['@type' => 'SiteNavigationElement', 'position' => 3, 'name' => 'Treuhänder', 'url' => route('directory.index', ['gruppe' => 'treuhand'])],
+                    ['@type' => 'SiteNavigationElement', 'position' => 4, 'name' => 'Juristen', 'url' => route('directory.index', ['gruppe' => 'jurist'])],
+                    ['@type' => 'SiteNavigationElement', 'position' => 5, 'name' => 'Marktplätze', 'url' => route('directory.index', ['gruppe' => 'marktplatz'])],
+                    ['@type' => 'SiteNavigationElement', 'position' => 6, 'name' => 'Anlässe', 'url' => route('events.index')],
+                    ['@type' => 'SiteNavigationElement', 'position' => 7, 'name' => 'Ad Interim mit Kaufabsichten', 'url' => route('directory.index', ['gruppe' => 'ad_interim'])],
+                    ['@type' => 'SiteNavigationElement', 'position' => 8, 'name' => 'Fachbeiträge', 'url' => route('blog.index')],
+                ],
+            ],
+        ],
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
     @include('partials.theme-styles')
     @stack('head')
 </head>
@@ -20,10 +74,11 @@
                 <div class="nav-drop {{ request()->routeIs('home', 'directory.*', 'experts.*') ? 'is-active' : '' }}" data-nav-drop>
                     <button type="button" class="nav-drop__trigger" aria-expanded="false" aria-haspopup="true">Experten</button>
                     <div class="nav-drop__menu" role="menu">
-                        <a href="{{ route('home') }}#berater" role="menuitem">Berater</a>
+                        <a href="{{ route('home') }}#berater" role="menuitem">M&A Begleiter</a>
+                        <a href="{{ route('home') }}#investoren" role="menuitem">Investoren</a>
                         <a href="{{ route('home') }}#juristen" role="menuitem">Juristen</a>
-                        <a href="{{ route('home') }}#treuhand" role="menuitem">Treuhand</a>
-                        <a href="{{ route('home') }}#ad-interim" role="menuitem">Ad Interim</a>
+                        <a href="{{ route('home') }}#treuhand" role="menuitem">Treuhänder</a>
+                        <a href="{{ route('home') }}#ad-interim" role="menuitem">Ad Interim mit Kaufabsichten</a>
                         <a href="{{ route('home') }}#marktplaetze" role="menuitem">Marktplätze</a>
                         <a href="{{ route('directory.index') }}" role="menuitem">Verzeichnis</a>
                         <a href="{{ route('map.index') }}" role="menuitem">Schweiz-Karte</a>
@@ -38,7 +93,7 @@
                         @endforeach
                     </div>
                 </div>
-                <a href="{{ route('events.index') }}" class="{{ request()->routeIs('events.*') ? 'is-active' : '' }}">Events</a>
+                <a href="{{ route('events.index') }}" class="{{ request()->routeIs('events.*') ? 'is-active' : '' }}">Anlässe</a>
                 @auth
                     @if (auth()->user()->isExpert())
                         <a href="{{ route('expert.dashboard') }}">Mein Bereich</a>
@@ -75,7 +130,7 @@
                     <img src="{{ asset('logo-nachfolge-experten/logo-nachfolge-experten.svg') }}" alt="" width="36" height="32">
                     <span class="site-logo__text">nachfolge-experten<span>.ch</span></span>
                 </a>
-                <p>Das Schweizer Verzeichnis für M&A- und Nachfolge-Experten — geprüft und kantonal. Eine Initiative der KMU Beratungen GmbH, Sarnen.</p>
+                <p>Die Plattform für Nachfolgeregelung in der Schweiz — M&A-Begleiter, Investoren, Treuhänder, Juristen, Marktplätze und Anlässe. Eine Initiative der KMU Beratungen GmbH, Sarnen.</p>
             </div>
             <div>
                 <h4>Kontakt</h4>
@@ -85,17 +140,18 @@
             </div>
             <div>
                 <h4>Entdecken</h4>
-                <a href="{{ route('home') }}#berater">Berater</a>
+                <a href="{{ route('home') }}#berater">M&A Begleiter</a>
+                <a href="{{ route('home') }}#investoren">Investoren</a>
                 <a href="{{ route('home') }}#juristen">Juristen</a>
-                <a href="{{ route('home') }}#treuhand">Treuhand</a>
-                <a href="{{ route('home') }}#ad-interim">Ad Interim</a>
+                <a href="{{ route('home') }}#treuhand">Treuhänder</a>
+                <a href="{{ route('home') }}#ad-interim">Ad Interim mit Kaufabsichten</a>
                 <a href="{{ route('home') }}#marktplaetze">Marktplätze</a>
                 <a href="{{ route('directory.index') }}">Verzeichnis</a>
                 <a href="{{ route('blog.index') }}">Fachbeiträge</a>
                 @foreach (($navArticleCategories ?? collect()) as $cat)
                     <a class="site-footer__sub" href="{{ route('blog.index', ['gruppe' => $cat->slug]) }}">{{ $cat->name_de }}</a>
                 @endforeach
-                <a href="{{ route('events.index') }}">Events</a>
+                <a href="{{ route('events.index') }}">Anlässe</a>
                 <a href="{{ route('map.index') }}">Schweiz-Karte</a>
                 <a href="{{ route('cantons.index') }}">Kantone</a>
             </div>
@@ -108,7 +164,7 @@
         </div>
         <div class="container site-footer__bottom">
             <span>© {{ date('Y') }} nachfolge-experten.ch</span>
-            <span>Schweiz · M&A · Nachfolge</span>
+            <span>Die Plattform für Nachfolgeregelung 🇨🇭</span>
             <a class="site-footer__credit" href="https://hindaralabs.com/" target="_blank" rel="noopener">
                 <img src="{{ asset('hindara-labs/logo.png') }}" alt="" width="16" height="14">
                 <span>Erstellt von Hindara Labs</span>

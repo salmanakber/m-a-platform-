@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Events & Veranstaltungen')
+@section('title', 'Anlässe zur Nachfolgeregelung — nachfolge-experten.ch')
 @section('meta_description', 'Workshops, Vorträge und Fachveranstaltungen rund um M&A und Unternehmensnachfolge in der Schweiz.')
 @section('flush', true)
 

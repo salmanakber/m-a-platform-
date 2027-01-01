@@ -42,10 +42,12 @@ use App\Http\Controllers\PublicSite\LeadController as PublicLeadController;
 use App\Http\Controllers\PublicSite\MapController;
 use App\Http\Controllers\PublicSite\PageController as PublicPageController;
 use App\Http\Controllers\PublicSite\RegistrationController;
+use App\Http\Controllers\PublicSite\SitemapController;
 use App\Http\Controllers\InvoicePortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 Route::get('/experten', [DirectoryController::class, 'index'])->name('directory.index');
 Route::get('/experten/{slug}', [PublicExpertProfileController::class, 'show'])->name('experts.show');

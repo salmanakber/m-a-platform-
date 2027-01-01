@@ -14,6 +14,8 @@ final class ProfessionalGroup
 
     public const AD_INTERIM = 'ad_interim';
 
+    public const INVESTOR = 'investor';
+
     public const OTHER = 'other';
 
     /** @return array<string, string> */
@@ -25,6 +27,7 @@ final class ProfessionalGroup
             self::MARKTPLATZ => 'Marktplätze',
             self::TREUHAND => 'Treuhand',
             self::AD_INTERIM => 'Ad Interim Nachfolge',
+            self::INVESTOR => 'Investoren',
             self::OTHER => 'Weitere',
         ];
     }
@@ -43,6 +46,11 @@ final class ProfessionalGroup
     public static function isAdInterim(?string $key): bool
     {
         return $key === self::AD_INTERIM;
+    }
+
+    public static function isInvestor(?string $key): bool
+    {
+        return $key === self::INVESTOR;
     }
 
     /**
@@ -68,6 +76,7 @@ final class ProfessionalGroup
             self::MARKTPLATZ => '#C2410C', // terracotta
             self::TREUHAND => '#7C3AED', // vivid violet
             self::AD_INTERIM => '#D97706', // amber
+            self::INVESTOR => '#B45309', // investor amber
             self::OTHER => '#475569', // slate
         ];
     }
