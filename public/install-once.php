@@ -106,6 +106,25 @@ try {
         echo "Skipping full seeders (safe default). Add &seed=1 only if you need them.\n\n";
     }
 
+    $investorFile = null;
+    foreach ([
+        __DIR__.'/../storage/app/imports/investoren.xlsx',
+        __DIR__.'/../storage/app/imports/Investoren und Kaufinteressenten.xlsx',
+    ] as $candidate) {
+        if (is_file($candidate)) {
+            $investorFile = $candidate;
+            break;
+        }
+    }
+    if ($investorFile) {
+        echo "Importing Investoren list…\n";
+        $inv = Artisan::call('import:investors', ['--file' => $investorFile]);
+        echo Artisan::output();
+        echo "investor import exit: {$inv}\n\n";
+    } else {
+        echo "Investoren file not on server yet (storage/app/imports/investoren.xlsx). Skip investor import.\n\n";
+    }
+
     echo "Relinking expert logins to profiles (by e-mail)…\n";
     $relink = Artisan::call('experts:relink-users');
     echo Artisan::output();

@@ -24,6 +24,7 @@
             <a href="{{ route('admin.crawl.index') }}" class="{{ request()->routeIs('admin.crawl.*') ? 'is-active' : '' }}">Crawl</a>
             <a href="{{ route('admin.ai-suggestions.index') }}" class="{{ request()->routeIs('admin.ai-suggestions.*') ? 'is-active' : '' }}">KI-Vorschläge</a>
             <a href="{{ route('admin.pages.index') }}" class="{{ request()->routeIs('admin.pages.*') ? 'is-active' : '' }}">Seiten</a>
+            <a href="{{ route('admin.settings.edit', ['tab' => 'header']) }}" class="{{ request()->routeIs('admin.settings.*') && request()->query('tab') === 'header' ? 'is-active' : '' }}">Header / Startseite</a>
 
             <p class="admin-sidebar__label">Geschäft</p>
             <a href="{{ route('admin.rankings.index') }}" class="{{ request()->routeIs('admin.rankings.*') ? 'is-active' : '' }}">Rankings / Top</a>

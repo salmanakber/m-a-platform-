@@ -3,6 +3,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/app/imports/*.xlsx
+/storage/app/imports/*.xls
 /vendor
 .env
 .env.backup

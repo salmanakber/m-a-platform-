@@ -9146,7 +9146,7 @@ body.is-public-redesign .register-stage__benefit-n { color: var(--nh-gold); }
 }
 .nh-finder__row {
     display: grid;
-    grid-template-columns: 1.15fr 1.15fr auto;
+    grid-template-columns: 1.1fr 1.05fr 1.05fr auto;
     gap: 0.7rem;
     align-items: end;
 }
@@ -9190,6 +9190,7 @@ body.is-public-redesign .register-stage__benefit-n { color: var(--nh-gold); }
 .nh-finder__menu {
     position: absolute;
     left: 0; right: 0; top: calc(100% + 6px);
+    min-width: 220px;
     z-index: 30;
     margin: 0; padding: 0.4rem;
     list-style: none;
@@ -9233,9 +9234,12 @@ body.is-public-redesign .register-stage__benefit-n { color: var(--nh-gold); }
 .nh-finder.is-invalid .nh-finder__trigger {
     border-color: rgba(220, 120, 90, 0.7);
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
+    .nh-finder__row { grid-template-columns: 1fr 1fr; }
+    .nh-finder__submit { grid-column: 1 / -1; width: 100%; justify-content: center; }
+}
+@media (max-width: 700px) {
     .nh-finder__row { grid-template-columns: 1fr; }
-    .nh-finder__submit { width: 100%; justify-content: center; }
 }
 
 /* Canton tiles: selected + single panel */
@@ -9991,3 +9995,36 @@ body.lp-busy { overflow: hidden; }
 .cvs.is-inventing .cvs__design-controls { pointer-events:none; opacity:.55; }
 .cvs__gen-overlay--design .cvs__gen-card { text-align:center; }
 .cvs__rail-explore + .cvs__rail-explore { margin-top:.4rem; }
+
+.header-dnd { display: grid; gap: 0.75rem; }
+.header-dnd__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.header-dnd__item {
+    display: grid;
+    grid-template-columns: auto minmax(8rem, 1.2fr) minmax(10rem, 1.3fr) minmax(8rem, 1fr) auto;
+    gap: 0.45rem;
+    align-items: center;
+    padding: 0.55rem;
+    border: 1px solid var(--line-soft, #d7e3ec);
+    border-radius: 12px;
+    background: #fff;
+}
+.header-dnd__item.is-dragging { opacity: 0.55; }
+.header-dnd__item.is-drop { border-color: #0E4971; box-shadow: 0 0 0 3px rgba(14,73,113,.12); }
+.header-dnd__handle {
+    border: 0;
+    background: #f4efe6;
+    color: #0E4971;
+    border-radius: 8px;
+    min-width: 2.1rem;
+    min-height: 2.1rem;
+    cursor: grab;
+    font-weight: 800;
+    letter-spacing: -0.12em;
+}
+.header-dnd__add { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.header-dnd__add .form-control { max-width: 280px; }
+@media (max-width: 900px) {
+    .header-dnd__item { grid-template-columns: auto 1fr; }
+    .header-dnd__item .form-control,
+    .header-dnd__item .btn { grid-column: 2; }
+}

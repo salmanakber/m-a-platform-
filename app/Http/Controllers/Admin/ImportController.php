@@ -8,6 +8,7 @@ use App\Services\Import\TelsearchImportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -35,6 +36,10 @@ class ImportController extends Controller
             ->where('status', \App\Support\ExpertStatus::PENDING)
             ->count();
 
+        $investorImported = \App\Models\Expert::query()
+            ->where('professional_group', \App\Support\ProfessionalGroup::INVESTOR)
+            ->count();
+
         $runPayloads = $runs->mapWithKeys(function (ImportRun $run) {
             return [(string) $run->id => $this->serializeRun($run, true)];
         })->all();
@@ -45,7 +50,52 @@ class ImportController extends Controller
             'runs' => $runs,
             'runPayloads' => $runPayloads,
             'pendingImported' => $pendingImported,
+            'investorImported' => $investorImported,
+            'investorFileReady' => Storage::disk('local')->exists('imports/investoren.xlsx')
+                || Storage::disk('local')->exists('imports/Investoren und Kaufinteressenten.xlsx'),
         ]);
+    }
+
+    public function storeInvestors(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'investor_file' => ['nullable', 'file', 'max:51200'],
+        ]);
+
+        $file = $request->file('investor_file');
+        $path = null;
+
+        if ($file) {
+            $ext = strtolower($file->getClientOriginalExtension() ?: '');
+            if ($ext !== 'xlsx') {
+                return back()->withErrors(['investor_file' => 'Bitte die Investoren-Liste als XLSX hochladen.']);
+            }
+            Storage::disk('local')->putFileAs('imports', $file, 'investoren.xlsx');
+            $path = Storage::disk('local')->path('imports/investoren.xlsx');
+        } elseif (Storage::disk('local')->exists('imports/investoren.xlsx')) {
+            $path = Storage::disk('local')->path('imports/investoren.xlsx');
+        } elseif (Storage::disk('local')->exists('imports/Investoren und Kaufinteressenten.xlsx')) {
+            $path = Storage::disk('local')->path('imports/Investoren und Kaufinteressenten.xlsx');
+        }
+
+        if (! $path || ! is_file($path)) {
+            return back()->withErrors(['investor_file' => 'Bitte die Datei «Investoren und Kaufinteressenten.xlsx» hochladen.']);
+        }
+
+        try {
+            $exit = Artisan::call('import:investors', ['--file' => $path]);
+            $output = trim(Artisan::output());
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['investor_file' => 'Investoren-Import fehlgeschlagen: '.$e->getMessage()]);
+        }
+
+        if ($exit !== 0) {
+            return back()->withErrors(['investor_file' => $output !== '' ? $output : 'Investoren-Import fehlgeschlagen.']);
+        }
+
+        return back()->with('success', $output !== '' ? $output : 'Investoren-Liste importiert. Namen bleiben standardmässig ausgeblendet.');
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse

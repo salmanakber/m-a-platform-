@@ -86,7 +86,13 @@ class SettingsController extends Controller
             'header_lead' => ['nullable', 'string', 'max:2000'],
             'header_finder_eyebrow' => ['nullable', 'string', 'max:255'],
             'header_finder_title' => ['nullable', 'string', 'max:500'],
-            'header_finder_points' => ['nullable', 'string', 'max:2000'],
+            'header_finder_points' => ['nullable', 'string', 'max:8000'],
+            'header_item_label' => ['nullable', 'array', 'max:30'],
+            'header_item_label.*' => ['nullable', 'string', 'max:120'],
+            'header_item_target' => ['nullable', 'array', 'max:30'],
+            'header_item_target.*' => ['nullable', 'string', 'max:60'],
+            'header_item_url' => ['nullable', 'array', 'max:30'],
+            'header_item_url.*' => ['nullable', 'string', 'max:500'],
             'header_finder_hint' => ['nullable', 'string', 'max:500'],
             'header_seo_title' => ['nullable', 'string', 'max:255'],
             'header_seo_description' => ['nullable', 'string', 'max:500'],
@@ -136,12 +142,37 @@ class SettingsController extends Controller
 
         if ($tab === 'header') {
             foreach (array_keys(HomeHeader::defaults()) as $headerKey) {
+                if ($headerKey === 'finder_points') {
+                    continue;
+                }
                 $this->settings->set(
                     SettingKey::homeHeader($headerKey),
                     $request->input('header_'.$headerKey),
                     SettingKey::GROUP_HEADER
                 );
             }
+
+            $labels = $request->input('header_item_label', []);
+            $targets = $request->input('header_item_target', []);
+            $urls = $request->input('header_item_url', []);
+            $items = [];
+            if (is_array($labels)) {
+                foreach ($labels as $index => $label) {
+                    $items[] = [
+                        'label' => $label,
+                        'target' => is_array($targets) ? ($targets[$index] ?? 'none') : 'none',
+                        'url' => is_array($urls) ? ($urls[$index] ?? '') : '',
+                    ];
+                }
+            }
+            $encoded = $items !== []
+                ? HomeHeader::encodeItems($items)
+                : (string) $request->input('header_finder_points', HomeHeader::defaults()['finder_points']);
+            $this->settings->set(
+                SettingKey::homeHeader('finder_points'),
+                $encoded,
+                SettingKey::GROUP_HEADER
+            );
         }
 
         if ($tab === 'footer') {

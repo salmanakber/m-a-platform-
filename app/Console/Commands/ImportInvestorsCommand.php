@@ -25,8 +25,20 @@ class ImportInvestorsCommand extends Command
 
     public function handle(): int
     {
-        $file = (string) ($this->option('file') ?: '/Users/macbook/Downloads/Investoren und Kaufinteressenten.xlsx');
-        if (! is_file($file)) {
+        $file = (string) ($this->option('file') ?: '');
+        if ($file === '') {
+            foreach ([
+                storage_path('app/imports/Investoren und Kaufinteressenten.xlsx'),
+                storage_path('app/imports/investoren.xlsx'),
+                '/Users/macbook/Downloads/Investoren und Kaufinteressenten.xlsx',
+            ] as $candidate) {
+                if (is_file($candidate)) {
+                    $file = $candidate;
+                    break;
+                }
+            }
+        }
+        if ($file === '' || ! is_file($file)) {
             $this->error('File not found.');
 
             return self::FAILURE;

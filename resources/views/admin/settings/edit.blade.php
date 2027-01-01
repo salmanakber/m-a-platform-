@@ -63,9 +63,62 @@
                 <label for="header_finder_title">Unterzeile Expertenbereich</label>
                 <input class="form-control" type="text" name="header_finder_title" id="header_finder_title" value="{{ old('header_finder_title', $hh['finder_title'] ?? '') }}">
             </div>
+            @php
+                $headerItems = old('header_item_label')
+                    ? collect(old('header_item_label'))->map(function ($label, $i) {
+                        return \App\Support\HomeHeader::normalizeItem(
+                            (string) $label,
+                            (string) old('header_item_target.'.$i, 'none'),
+                            (string) old('header_item_url.'.$i, '')
+                        );
+                    })->filter(fn ($item) => trim($item['label']) !== '')->values()->all()
+                    : ($hh['finder_items'] ?? \App\Support\HomeHeader::itemsFromStored((string) ($hh['finder_points'] ?? '')));
+                $linkTargets = \App\Support\HomeHeader::linkTargets();
+            @endphp
             <div class="form-group">
-                <label for="header_finder_points">Expertenliste (eine Zeile pro Eintrag)</label>
-                <textarea class="form-control" name="header_finder_points" id="header_finder_points" rows="8">{{ old('header_finder_points', $hh['finder_points'] ?? '') }}</textarea>
+                <label>Expertenliste im Header</label>
+                <p class="field-hint" style="margin-top:0;">Einträge per Drag-and-drop sortieren. Unten eine Kategorie aus dem Dropdown wählen und hinzufügen. Dieselbe Liste erscheint als Links und als Dropdown «Fachgruppe» im Header.</p>
+                <div class="header-dnd" data-header-dnd>
+                    <ul class="header-dnd__list" data-header-dnd-list>
+                        @foreach ($headerItems as $item)
+                            <li class="header-dnd__item" draggable="true" data-header-dnd-item>
+                                <button type="button" class="header-dnd__handle" aria-label="Ziehen zum Sortieren" title="Ziehen">⋮⋮</button>
+                                <input class="form-control" type="text" name="header_item_label[]" value="{{ $item['label'] }}" maxlength="120" required>
+                                <select class="form-control" name="header_item_target[]" data-header-target>
+                                    @foreach ($linkTargets as $targetKey => $targetLabel)
+                                        <option value="{{ $targetKey }}" @selected(($item['target'] ?? '') === $targetKey)>{{ $targetLabel }}</option>
+                                    @endforeach
+                                </select>
+                                <input class="form-control header-dnd__url" type="text" name="header_item_url[]" value="{{ $item['url'] ?? '' }}" placeholder="https://…" @if(($item['target'] ?? '') !== 'custom') hidden @endif>
+                                <button type="button" class="btn btn--ghost btn--small" data-header-remove>Entfernen</button>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <div class="header-dnd__add">
+                        <select class="form-control" data-header-add-select>
+                            <option value="">Dropdown: Kategorie wählen</option>
+                            @foreach (\App\Support\HomeHeader::defaultItems() as $preset)
+                                <option value="{{ $preset['label'] }}" data-target="{{ $preset['target'] }}">{{ $preset['label'] }}</option>
+                            @endforeach
+                            <option value="__custom" data-target="custom">Eigener Eintrag</option>
+                        </select>
+                        <input class="form-control" type="text" data-header-add-label placeholder="Eigener Text" hidden>
+                        <button type="button" class="btn btn--small" data-header-add>Hinzufügen</button>
+                    </div>
+                </div>
+                <template data-header-dnd-template>
+                    <li class="header-dnd__item" draggable="true" data-header-dnd-item>
+                        <button type="button" class="header-dnd__handle" aria-label="Ziehen zum Sortieren" title="Ziehen">⋮⋮</button>
+                        <input class="form-control" type="text" name="header_item_label[]" value="" maxlength="120" required>
+                        <select class="form-control" name="header_item_target[]" data-header-target>
+                            @foreach ($linkTargets as $targetKey => $targetLabel)
+                                <option value="{{ $targetKey }}">{{ $targetLabel }}</option>
+                            @endforeach
+                        </select>
+                        <input class="form-control header-dnd__url" type="text" name="header_item_url[]" value="" placeholder="https://…" hidden>
+                        <button type="button" class="btn btn--ghost btn--small" data-header-remove>Entfernen</button>
+                    </li>
+                </template>
             </div>
             <div class="form-group">
                 <label for="header_finder_hint">Hinweis unter der Suche</label>
@@ -264,3 +317,96 @@
         </form>
     @endif
 @endsection
+
+@push('scripts')
+@if (($tab ?? '') === 'header')
+<script>
+(function () {
+    var root = document.querySelector('[data-header-dnd]');
+    if (!root) return;
+    var list = root.querySelector('[data-header-dnd-list]');
+    var template = document.querySelector('[data-header-dnd-template]');
+    var addSelect = root.querySelector('[data-header-add-select]');
+    var addLabel = root.querySelector('[data-header-add-label]');
+    var dragItem = null;
+
+    function bindItem(item) {
+        item.addEventListener('dragstart', function () {
+            dragItem = item;
+            item.classList.add('is-dragging');
+        });
+        item.addEventListener('dragend', function () {
+            item.classList.remove('is-dragging');
+            list.querySelectorAll('.is-drop').forEach(function (el) { el.classList.remove('is-drop'); });
+            dragItem = null;
+        });
+        item.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            item.classList.add('is-drop');
+        });
+        item.addEventListener('dragleave', function () {
+            item.classList.remove('is-drop');
+        });
+        item.addEventListener('drop', function (e) {
+            e.preventDefault();
+            item.classList.remove('is-drop');
+            if (!dragItem || dragItem === item) return;
+            var items = Array.prototype.slice.call(list.children);
+            if (items.indexOf(dragItem) < items.indexOf(item)) {
+                item.after(dragItem);
+            } else {
+                item.before(dragItem);
+            }
+        });
+        var target = item.querySelector('[data-header-target]');
+        var url = item.querySelector('.header-dnd__url');
+        if (target && url) {
+            target.addEventListener('change', function () {
+                url.hidden = target.value !== 'custom';
+            });
+        }
+        var remove = item.querySelector('[data-header-remove]');
+        if (remove) {
+            remove.addEventListener('click', function () {
+                if (list.children.length <= 1) return;
+                item.remove();
+            });
+        }
+    }
+
+    list.querySelectorAll('[data-header-dnd-item]').forEach(bindItem);
+
+    if (addSelect && addLabel) {
+        addSelect.addEventListener('change', function () {
+            addLabel.hidden = addSelect.value !== '__custom';
+        });
+    }
+
+    var addBtn = root.querySelector('[data-header-add]');
+    if (addBtn && template) {
+        addBtn.addEventListener('click', function () {
+            var value = addSelect ? addSelect.value : '';
+            if (!value) return;
+            var node = template.content.firstElementChild.cloneNode(true);
+            var labelInput = node.querySelector('input[name="header_item_label[]"]');
+            var targetSelect = node.querySelector('[data-header-target]');
+            if (value === '__custom') {
+                labelInput.value = (addLabel && addLabel.value.trim()) || 'Neuer Eintrag';
+                targetSelect.value = 'custom';
+                node.querySelector('.header-dnd__url').hidden = false;
+            } else {
+                labelInput.value = value;
+                var opt = addSelect.options[addSelect.selectedIndex];
+                targetSelect.value = (opt && opt.getAttribute('data-target')) || 'none';
+            }
+            list.appendChild(node);
+            bindItem(node);
+            if (addLabel) addLabel.value = '';
+            if (addSelect) addSelect.value = '';
+            if (addLabel) addLabel.hidden = true;
+        });
+    }
+})();
+</script>
+@endif
+@endpush

@@ -226,6 +226,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
 
     Route::get('/import', [AdminImportController::class, 'index'])->name('import.index');
     Route::post('/import', [AdminImportController::class, 'store'])->name('import.store');
+    Route::post('/import/investoren', [AdminImportController::class, 'storeInvestors'])->name('import.investors');
     Route::get('/import/template', [AdminImportController::class, 'template'])->name('import.template');
     Route::get('/import/{run}', [AdminImportController::class, 'show'])->name('import.show');
 });

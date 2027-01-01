@@ -5,15 +5,8 @@
 @section('hero')
 @php
     $header = $homeHeader ?? \App\Support\HomeHeader::resolve();
-    $finderLinks = [
-        'M&A Begleiter' => route('home').'#berater',
-        'Investoren' => route('home').'#investoren',
-        'Treuhänder' => route('home').'#treuhand',
-        'Juristen' => route('home').'#juristen',
-        'Marktplätze' => route('home').'#marktplaetze',
-        'Anlässe' => route('home').'#events',
-        'AD Interim mit Kaufabsichten' => route('home').'#ad-interim',
-    ];
+    $finderItems = $header['finder_items'] ?? [];
+    $finderDropdown = $header['finder_dropdown'] ?? [];
 @endphp
 <section class="nh-hero" aria-label="Einstieg">
     <div class="nh-hero__grid" aria-hidden="true"></div>
@@ -31,14 +24,14 @@
                 <div class="nh-finder__head">
                     <span class="nh-finder__eyebrow">{{ $header['finder_eyebrow'] }}</span>
                     <p class="nh-finder__title">{{ $header['finder_title'] }}</p>
-                    @if (!empty($header['finder_point_list']))
+                    @if (!empty($finderItems))
                         <ul class="nh-finder__groups">
-                            @foreach ($header['finder_point_list'] as $point)
+                            @foreach ($finderItems as $item)
                                 <li>
-                                    @if (!empty($finderLinks[$point]))
-                                        <a href="{{ $finderLinks[$point] }}">{{ $point }}</a>
+                                    @if (!empty($item['href']))
+                                        <a href="{{ $item['href'] }}">{{ $item['label'] }}</a>
                                     @else
-                                        <span>{{ $point }}</span>
+                                        <span>{{ $item['label'] }}</span>
                                     @endif
                                 </li>
                             @endforeach
@@ -46,6 +39,20 @@
                     @endif
                 </div>
                 <div class="nh-finder__row">
+                    <div class="nh-finder__field" data-fancy-select>
+                        <span class="nh-finder__label">Fachgruppe</span>
+                        <input type="hidden" name="gruppe" value="" data-fancy-value data-gruppe-value>
+                        <button type="button" class="nh-finder__trigger" data-fancy-trigger aria-haspopup="listbox" aria-expanded="false">
+                            <span data-fancy-label>Fachgruppe wählen</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                        </button>
+                        <ul class="nh-finder__menu" data-fancy-menu role="listbox" hidden>
+                            <li role="option" data-value="" data-label="Fachgruppe wählen">Fachgruppe wählen</li>
+                            @foreach ($finderDropdown as $item)
+                                <li role="option" data-value="{{ $item['gruppe'] }}" data-label="{{ $item['label'] }}">{{ $item['label'] }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
                     <div class="nh-finder__field" data-fancy-select>
                         <span class="nh-finder__label">Kanton</span>
                         <input type="hidden" name="kanton" value="{{ $selectedCanton->code ?? '' }}" data-fancy-value required>
@@ -788,6 +795,11 @@
                 return;
             }
             finder.classList.remove('is-invalid');
+            var gruppe = finder.querySelector('[data-gruppe-value]');
+            if (gruppe && gruppe.value === 'events') {
+                e.preventDefault();
+                window.location.href = @json(route('events.index'));
+            }
         });
     }
 })();

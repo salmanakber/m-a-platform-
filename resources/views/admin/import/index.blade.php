@@ -38,6 +38,25 @@
 
     <div class="import-flash" data-import-flash hidden></div>
 
+    <section class="admin-card" style="margin-bottom:1.15rem;">
+        <div class="admin-card__head">
+            <h2>Investoren-Liste</h2>
+            <p>Importiert «Investoren und Kaufinteressenten.xlsx». Öffentlich sichtbar sind Suchgebiet, Branche und Budget. Namen bleiben ausgeschaltet, bis Sie den Schalter setzen. Aktuell importiert: {{ (int) ($investorImported ?? 0) }}.</p>
+        </div>
+        <form method="post" action="{{ route('admin.import.investors') }}" enctype="multipart/form-data" class="import-form" style="padding:0 1.25rem 1.25rem;">
+            @csrf
+            <div class="form-group">
+                <label for="investor_file">XLSX-Datei</label>
+                <input class="form-control" type="file" name="investor_file" id="investor_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+                @error('investor_file')<p class="field-error">{{ $message }}</p>@enderror
+                @if (!empty($investorFileReady))
+                    <p class="field-hint">Eine Investoren-Datei liegt bereits auf dem Server. Ohne neue Datei wird diese erneut importiert.</p>
+                @endif
+            </div>
+            <button type="submit" class="btn">Investoren importieren</button>
+        </form>
+    </section>
+
     <div class="import-layout">
         <section class="admin-card">
             <div class="admin-card__head">
